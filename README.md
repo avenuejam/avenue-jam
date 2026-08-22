@@ -2,13 +2,15 @@
 
 Public-facing marketing site and internal admin dashboard for AVENUE JAM
 CORPORATION, built with Next.js (App Router), TypeScript, Tailwind CSS, and
-Prisma. Phase one shipped the public website. Phase two (this build) adds
-real per-user authentication with roles, and turns `/admin` from a read-only
-form dump into a working dashboard: chapter application review
-(approve/decline), Chapter/News/Event CRUD, and staff account management.
-The full resource library, member/chapter-president self-service portals,
-and public event registration are still **not built yet** (see "What's
-deferred" below).
+Prisma. Phase one shipped the public website. Phase two added real per-user
+authentication with roles, and turned `/admin` from a read-only form dump
+into a working dashboard: chapter application review (approve/decline),
+Chapter/News/Event CRUD, staff account management, the national resource
+library, and chapter-leadership login. Phase three (this build) adds a
+regional-leadership portal (`/admin/region`) and a chapter-leadership
+self-service dashboard (`/admin/my-chapter`) for chapter events, officer
+roster, and profile info. Public event registration and a few smaller items
+are still **not built yet** (see "What's deferred" below).
 
 ## Requirements
 
@@ -141,35 +143,69 @@ national staff and chapter leadership alike.
 `/admin/users` (National Administrator/Executive Director only) — picking
 one of the six chapter-leadership roles reveals a required **Chapter**
 picker, setting `User.chapterId`. These accounts sign in at **`/chapter-login`**
-(a separate page from the national `/admin/login`, though both use the same
-underlying Credentials auth) and land on `/resources` directly — they never
-see the national `/admin` dashboard shell.
-`requirePortalSession()`'s denied-redirect sends them to `/resources`
-instead of looping back into `/admin`'s own guard.
+and land on `/resources` directly — they never see the national `/admin`
+dashboard shell. `requirePortalSession()`'s denied-redirect sends them to
+`/resources` instead of looping back into `/admin`'s own guard.
 
-### Planned dashboards (not built yet)
+`/chapter-login` and `/admin/login` ("Staff Login" — national and regional
+staff) both authenticate against the same Credentials provider, but each
+page's Server Action (`loginChapter`/`loginStaff` in
+`src/lib/actions/login.ts`) rejects the sign-in if the account's role
+doesn't match that page's audience — a chapter-leadership account can't sign
+in at Staff Login and vice versa, each pointed at the other page instead.
+The check re-reads the role from the database by the submitted email rather
+than trusting the session `signIn()` just wrote, since reading the session
+back within the same Server Action call isn't reliable.
 
-**Regional leadership** — no `UserRole` values, no portal yet. Per the
-user, these sign in through the same **Staff Login** (`/admin/login`) as
-national roles — not a separate page like chapter leadership — but should
-land on a different, region-scoped interface rather than the national
-Overview once built. Real regions (not yet modeled anywhere — `Chapter.region`
-is free text, no separate `Region` entity):
-- **State Lead** — Florida State, New York State, Texas State
-- **Special Regional Coordinator** — New York City SR, Long Island SR,
-  Nashville SR, Houston SR, Dallas-Fort Worth SR, Austin SR, Miami-Dade SR,
-  Broward SR
+## Regional Portal
 
-What that region-scoped interface should actually contain (which chapters/
-applications/data a regional leader sees or manages) hasn't been specified
-yet — needs a scoping conversation before building, same as this phase did
-for the resource library.
+`/admin/region` — for **State Lead** and **Special Regional Coordinator**
+(`REGIONAL_LEADERSHIP_ROLES` in `src/lib/auth.ts`), the 11 regions named in
+`src/lib/regions.ts` (3 states + 8 metro-area Special Regions). They sign in
+through the same **Staff Login** (`/admin/login`) as national roles, but
+`requirePortalSession()`'s denied-redirect sends them to `/admin/region`
+instead of the national Overview.
 
-**Chapter leadership** — done, see "Resource Library" above. The six
-roles (Chapter President, Vice President, Secretary, Treasurer, Programs &
-Curriculum Officer, Recruitment & Outreach Officer) only get resource-library
-access for now — no per-chapter management dashboard (their own chapter's
-events, officers, etc.) yet.
+A regional leader's assignment (`User.regionAssignment`, set at account
+creation from a fixed dropdown of the 11 region names) is matched against
+the existing free-text `Chapter.region` field — no separate `Region` entity.
+Full regional admin, scoped to their own region only (re-verified
+server-side in every action, not just filtered in the UI):
+
+- **Applications** (`/admin/region/applications`) — review/approve/decline
+  chapter applications from their region. Approving creates a `Chapter`
+  record the same way the national Applications page does, with `region` set
+  to the leader's own assignment.
+- **Chapters** (`/admin/region/chapters`) — edit chapter records in their
+  region (not delete — that stays national-only). The Region field is
+  locked to their own assignment; they can't reassign a chapter elsewhere.
+
+**Known limitation**: `ChapterApplication` has no region field, only
+free-text `city`/`state`. A State Lead's scope maps cleanly onto
+`application.state`. A Special Regional Coordinator's scope (e.g. Miami-Dade
+SR vs. Broward SR — both Florida) can't be derived that precisely, so SR
+applications-scoping falls back to the region's home state — an SR
+coordinator sees every pending application from their state, not just their
+metro area (called out inline on that page).
+
+## Chapter Leadership Dashboard
+
+`/admin/my-chapter` — chapter-leadership roles (Chapter President, Vice
+President, Secretary, Treasurer, Programs & Curriculum Officer, Recruitment
+& Outreach Officer) get a self-service dashboard for their own chapter,
+linked from the resource library header ("Manage My Chapter"):
+
+- **Profile** (`/admin/my-chapter`) — edit name, city, president, advisor,
+  founded year, and summary. Slug, status, state, and region stay
+  national/regional-admin-only, so a chapter can't self-promote to ACTIVE or
+  move itself out of the region its leadership oversees it in.
+- **Officers** (`/admin/my-chapter/officers`) — a structured add/remove
+  roster editor (name + role per row), replacing the raw-JSON `officers`
+  textarea national staff use — friendlier for this audience, same
+  underlying `Chapter.officers` JSON field.
+- **Events** (`/admin/my-chapter/events`) — full CRUD, always scoped
+  (server-side, regardless of what's submitted) to `scope: CHAPTER` and
+  their own `chapterId`.
 
 ## Donations
 
@@ -183,14 +219,10 @@ nothing else needs to change.
 
 ## What's deferred to the next phase
 
-Phase one (public website), phase two (auth/RBAC + admin dashboard), and
-the resource library + chapter-leadership access are done. Still not built:
+Phase one (public website), phase two (auth/RBAC + admin dashboard,
+resource library, chapter-leadership access), and phase three (regional
+portal + chapter self-service dashboard) are done. Still not built:
 
-- Regional leadership portal (see "Planned dashboards" above — no
-  `UserRole` values yet, and what the interface should actually show is
-  still unspecified)
-- Chapter leadership's own management dashboard (their chapter's events,
-  officers, etc.) — they currently only get resource-library access
 - National Resource Library search/tags (currently just grouped by unit,
   no search)
 - Internal employee & leadership directory (the public `/about/directory`
@@ -244,15 +276,18 @@ private cloud storage (e.g. S3) with access control gated by
 ```
 src/
   app/
-    admin/(dashboard)/  Guarded admin routes (layout.tsx calls requireAdminSession())
-    admin/login/        Unguarded login route
+    admin/(dashboard)/  National portal routes (layout.tsx calls requirePortalSession())
+    admin/(region)/     Regional portal routes (layout.tsx calls requireRegionAssignment())
+    admin/(chapter)/    Chapter self-service routes (layout.tsx calls requireOwnChapter())
+    admin/login/        Unguarded login route, shared by all three above
     api/auth/[...nextauth]/  Auth.js route handler
     ...                 Public route segments (App Router)
   components/     Shared UI (Header, Footer, Button, forms, admin/, etc.)
   lib/
     actions/      Server Actions for form submissions and admin mutations
     data/         Prisma query helpers used by pages
-    auth.ts       ADMIN_ROLES + requireAdminSession()/requireNationalAdminSession()
+    auth.ts       Role tiers + requireXSession() helpers for each portal
+    regions.ts    Canonical regional-leadership regions, used for scoping + the region picker
     constants.ts  Org copy, nav structure, Zeffy URL
     prisma.ts     Prisma Client singleton
   auth.ts         Auth.js config (Node runtime: Credentials provider, callbacks)

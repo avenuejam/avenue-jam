@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import { requireResourceLibrarySession, CONTENT_ROLES } from "@/lib/auth";
+import { requireResourceLibrarySession, CONTENT_ROLES, CHAPTER_LEADERSHIP_ROLES } from "@/lib/auth";
 import { getAllLessons } from "@/lib/data/lessons";
 import { ResourceLibraryHeader } from "@/components/ResourceLibraryHeader";
 
@@ -29,6 +29,7 @@ export default async function ResourceLibraryPage() {
         role={session.user.role}
         chapterName={user?.chapter?.name}
         showAdminLink={CONTENT_ROLES.includes(session.user.role)}
+        showChapterDashboardLink={CHAPTER_LEADERSHIP_ROLES.includes(session.user.role)}
       />
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
         <h1 className="text-2xl font-bold text-neutral-900">Resource Library</h1>

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createStaffUser, type UserFormState } from "@/lib/actions/users";
+import { REGION_NAMES } from "@/lib/regions";
 import { FormField } from "@/components/forms/FormField";
 import { Button } from "@/components/Button";
 
@@ -15,6 +16,11 @@ const NATIONAL_ROLE_OPTIONS = [
   { value: "DIRECTOR_OF_NATIONAL_CENTRAL_OPERATIONS", label: "Director of National Central Operations" },
 ];
 
+const REGIONAL_ROLE_OPTIONS = [
+  { value: "STATE_LEAD", label: "State Lead" },
+  { value: "SPECIAL_REGIONAL_COORDINATOR", label: "Special Regional Coordinator" },
+];
+
 const CHAPTER_ROLE_OPTIONS = [
   { value: "CHAPTER_PRESIDENT", label: "Chapter President" },
   { value: "VICE_PRESIDENT", label: "Vice President" },
@@ -24,12 +30,14 @@ const CHAPTER_ROLE_OPTIONS = [
   { value: "RECRUITMENT_OUTREACH_OFFICER", label: "Recruitment & Outreach Officer" },
 ];
 
+const REGIONAL_ROLE_VALUES = new Set(REGIONAL_ROLE_OPTIONS.map((r) => r.value));
 const CHAPTER_ROLE_VALUES = new Set(CHAPTER_ROLE_OPTIONS.map((r) => r.value));
 
 export function UserForm({ chapters }: { chapters: { id: string; name: string }[] }) {
   const [state, formAction, pending] = useActionState(createStaffUser, initialState);
   const [role, setRole] = useState("");
   const isChapterRole = CHAPTER_ROLE_VALUES.has(role);
+  const isRegionalRole = REGIONAL_ROLE_VALUES.has(role);
 
   if (state.status === "success") {
     return (
@@ -72,7 +80,14 @@ export function UserForm({ chapters }: { chapters: { id: string; name: string }[
               </option>
             ))}
           </optgroup>
-          <optgroup label="Chapter Leadership (resource library only)">
+          <optgroup label="Regional Leadership">
+            {REGIONAL_ROLE_OPTIONS.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Chapter Leadership (resource library + own-chapter dashboard)">
             {CHAPTER_ROLE_OPTIONS.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -82,6 +97,33 @@ export function UserForm({ chapters }: { chapters: { id: string; name: string }[
         </select>
         {state.fieldErrors?.role && <p className="mt-1 text-sm text-red-600">{state.fieldErrors.role}</p>}
       </div>
+
+      {isRegionalRole && (
+        <div>
+          <label htmlFor="regionAssignment" className="text-sm font-medium text-neutral-800">
+            Region <span className="text-brand-600">*</span>
+          </label>
+          <select
+            id="regionAssignment"
+            name="regionAssignment"
+            required
+            defaultValue=""
+            className="mt-1.5 w-full rounded-md border border-neutral-300 px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          >
+            <option value="" disabled>
+              Select a region
+            </option>
+            {REGION_NAMES.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          {state.fieldErrors?.regionAssignment && (
+            <p className="mt-1 text-sm text-red-600">{state.fieldErrors.regionAssignment}</p>
+          )}
+        </div>
+      )}
 
       {isChapterRole && (
         <div>

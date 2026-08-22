@@ -4,6 +4,7 @@ import { getChapters } from "@/lib/data/chapters";
 import { deleteChapter } from "@/lib/actions/chapters";
 import { Table } from "@/components/admin/Table";
 import { Button } from "@/components/Button";
+import { REGION_NAMES } from "@/lib/regions";
 
 export const metadata: Metadata = { title: "Chapters" };
 
@@ -11,15 +12,7 @@ export const dynamic = "force-dynamic";
 
 // Explicit region order (states first, then special regions) — not alphabetical.
 // Any region not listed here sorts after these, alphabetically among themselves.
-const REGION_ORDER = [
-  "Florida State",
-  "New York State",
-  "Texas State",
-  "New York City SR",
-  "Long Island SR",
-  "Nashville SR",
-  "Houston SR",
-];
+const REGION_ORDER = REGION_NAMES;
 
 function regionSortKey(region: string) {
   const index = REGION_ORDER.indexOf(region);

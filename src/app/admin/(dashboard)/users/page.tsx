@@ -32,7 +32,7 @@ export default async function AdminUsersPage() {
             { key: "name", label: "Name" },
             { key: "email", label: "Email" },
             { key: "role", label: "Role" },
-            { key: "chapter", label: "Chapter" },
+            { key: "chapter", label: "Chapter / Region" },
             { key: "active", label: "Status" },
             { key: "actions", label: "" },
           ]}
@@ -40,7 +40,7 @@ export default async function AdminUsersPage() {
             name: u.name,
             email: u.email,
             role: ROLE_LABELS[u.role] ?? u.role,
-            chapter: u.chapter?.name ?? "—",
+            chapter: u.chapter?.name ?? u.regionAssignment ?? "—",
             active: u.active ? "Active" : "Deactivated",
             actions: (
               <form action={setStaffUserActive.bind(null, u.id, !u.active)}>

@@ -33,16 +33,18 @@ enum EventScope {
 }
 
 // National portal roles (ADMIN_ROLES/CONTENT_ROLES in src/lib/auth.ts), plus
-// chapter-leadership roles that can only log in to the resource library
-// (RESOURCE_LIBRARY_ROLES) — see README.md for the planned regional-
-// leadership dashboard, which still has no roles or portal of its own.
+// chapter-leadership roles (resource library + own-chapter dashboard, scoped
+// via chapterId) and regional-leadership roles (own-region applications +
+// chapters, scoped via regionAssignment below).
 enum UserRole {
   NATIONAL_ADMINISTRATOR
   EXECUTIVE_DIRECTOR
   EXECUTIVE_BOARD_MEMBER
   COMMUNICATIONS_OFFICER // portal access scoped to content (Chapters/News/Events) only
   DIRECTOR_OF_NATIONAL_CENTRAL_OPERATIONS
-  CHAPTER_PRESIDENT // resource-library access only, scoped to their own chapter
+  STATE_LEAD // regional-leadership, scoped to their own region via regionAssignment
+  SPECIAL_REGIONAL_COORDINATOR // regional-leadership, scoped to their own region via regionAssignment
+  CHAPTER_PRESIDENT // resource-library + own-chapter dashboard, scoped to their own chapter
   VICE_PRESIDENT
   SECRETARY
   TREASURER
@@ -65,6 +67,7 @@ model User {
   active               Boolean              @default(true)
   chapterId            String?
   chapter              Chapter?             @relation(fields: [chapterId], references: [id])
+  regionAssignment     String? // for STATE_LEAD/SPECIAL_REGIONAL_COORDINATOR — matches Chapter.region (see src/lib/regions.ts)
   createdAt            DateTime             @default(now())
   updatedAt            DateTime             @updatedAt
   reviewedApplications ChapterApplication[]

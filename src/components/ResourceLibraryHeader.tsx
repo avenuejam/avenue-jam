@@ -7,11 +7,13 @@ export function ResourceLibraryHeader({
   role,
   chapterName,
   showAdminLink,
+  showChapterDashboardLink = false,
 }: {
   userName: string;
   role: string;
   chapterName?: string | null;
   showAdminLink: boolean;
+  showChapterDashboardLink?: boolean;
 }) {
   return (
     <div className="border-b border-neutral-200 bg-neutral-50">
@@ -31,6 +33,11 @@ export function ResourceLibraryHeader({
           {showAdminLink && (
             <Link href="/admin" className="font-medium text-brand-700 hover:underline">
               Portal
+            </Link>
+          )}
+          {showChapterDashboardLink && (
+            <Link href="/admin/my-chapter" className="font-medium text-brand-700 hover:underline">
+              Manage My Chapter
             </Link>
           )}
           <form action={logout}>

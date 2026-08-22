@@ -4,7 +4,8 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireUserManagementSession, CHAPTER_LEADERSHIP_ROLES } from "@/lib/auth";
+import { requireUserManagementSession, CHAPTER_LEADERSHIP_ROLES, REGIONAL_LEADERSHIP_ROLES } from "@/lib/auth";
+import { REGION_NAMES } from "@/lib/regions";
 
 const ASSIGNABLE_ROLES = [
   "NATIONAL_ADMINISTRATOR",
@@ -12,6 +13,8 @@ const ASSIGNABLE_ROLES = [
   "EXECUTIVE_BOARD_MEMBER",
   "COMMUNICATIONS_OFFICER",
   "DIRECTOR_OF_NATIONAL_CENTRAL_OPERATIONS",
+  "STATE_LEAD",
+  "SPECIAL_REGIONAL_COORDINATOR",
   "CHAPTER_PRESIDENT",
   "VICE_PRESIDENT",
   "SECRETARY",
@@ -27,16 +30,21 @@ const schema = z
     password: z.string().min(6, "Password must be at least 6 characters."),
     role: z.enum(ASSIGNABLE_ROLES),
     chapterId: z.string().trim().optional(),
+    regionAssignment: z.string().trim().optional(),
   })
   .refine(
     (data) => !CHAPTER_LEADERSHIP_ROLES.includes(data.role) || !!data.chapterId,
     { message: "Please select a chapter for this role.", path: ["chapterId"] },
+  )
+  .refine(
+    (data) => !REGIONAL_LEADERSHIP_ROLES.includes(data.role) || REGION_NAMES.includes(data.regionAssignment ?? ""),
+    { message: "Please select a region for this role.", path: ["regionAssignment"] },
   );
 
 export type UserFormState = {
   status: "idle" | "success" | "error";
   message?: string;
-  fieldErrors?: Partial<Record<"name" | "email" | "password" | "role" | "chapterId", string>>;
+  fieldErrors?: Partial<Record<"name" | "email" | "password" | "role" | "chapterId" | "regionAssignment", string>>;
 };
 
 export async function createStaffUser(
@@ -49,7 +57,8 @@ export async function createStaffUser(
   if (!parsed.success) {
     const fieldErrors: UserFormState["fieldErrors"] = {};
     for (const issue of parsed.error.issues) {
-      fieldErrors[issue.path[0] as "name" | "email" | "password" | "role" | "chapterId"] = issue.message;
+      fieldErrors[issue.path[0] as "name" | "email" | "password" | "role" | "chapterId" | "regionAssignment"] =
+        issue.message;
     }
     return { status: "error", message: "Please correct the errors below.", fieldErrors };
   }
@@ -64,6 +73,7 @@ export async function createStaffUser(
   }
 
   const isChapterRole = CHAPTER_LEADERSHIP_ROLES.includes(parsed.data.role);
+  const isRegionalRole = REGIONAL_LEADERSHIP_ROLES.includes(parsed.data.role);
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
   await prisma.user.create({
     data: {
@@ -72,6 +82,7 @@ export async function createStaffUser(
       role: parsed.data.role,
       passwordHash,
       chapterId: isChapterRole ? parsed.data.chapterId : null,
+      regionAssignment: isRegionalRole ? parsed.data.regionAssignment : null,
     },
   });
 

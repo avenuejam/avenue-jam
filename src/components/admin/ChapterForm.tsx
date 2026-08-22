@@ -11,9 +11,12 @@ const initialState: ChapterFormState = { status: "idle" };
 export function ChapterForm({
   chapter,
   action = createChapter,
+  lockedRegion,
 }: {
   chapter?: Chapter;
   action?: (prevState: ChapterFormState, formData: FormData) => Promise<ChapterFormState>;
+  /** When set, the Region field is shown read-only — the action pins it server-side regardless. */
+  lockedRegion?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
@@ -83,7 +86,19 @@ export function ChapterForm({
           error={state.fieldErrors?.state}
           placeholder="e.g. CA"
         />
-        <FormField label="Region" name="region" defaultValue={chapter?.region} error={state.fieldErrors?.region} />
+        {lockedRegion ? (
+          <div>
+            <label className="text-sm font-medium text-neutral-800">Region</label>
+            <input
+              disabled
+              value={lockedRegion}
+              className="mt-1.5 w-full rounded-md border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-500"
+            />
+            <p className="mt-1 text-xs text-neutral-500">Locked to your assigned region.</p>
+          </div>
+        ) : (
+          <FormField label="Region" name="region" defaultValue={chapter?.region} error={state.fieldErrors?.region} />
+        )}
         <FormField
           label="Founded Year"
           name="foundedYear"

@@ -1,13 +1,13 @@
 "use client";
 
 import { useActionState } from "react";
-import { login, type LoginState } from "@/lib/actions/login";
+import { loginStaff, loginChapter, type LoginState } from "@/lib/actions/login";
 import { Button } from "@/components/Button";
 
 const initialState: LoginState = { status: "idle" };
 
-export function LoginForm() {
-  const [state, formAction, pending] = useActionState(login, initialState);
+export function LoginForm({ variant }: { variant: "staff" | "chapter" }) {
+  const [state, formAction, pending] = useActionState(variant === "chapter" ? loginChapter : loginStaff, initialState);
 
   return (
     <form action={formAction} className="space-y-5">

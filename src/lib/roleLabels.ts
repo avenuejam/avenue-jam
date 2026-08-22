@@ -4,6 +4,8 @@ export const ROLE_LABELS: Record<string, string> = {
   EXECUTIVE_BOARD_MEMBER: "Executive Board Member",
   COMMUNICATIONS_OFFICER: "Communications Officer",
   DIRECTOR_OF_NATIONAL_CENTRAL_OPERATIONS: "Director of National Central Operations",
+  STATE_LEAD: "State Lead",
+  SPECIAL_REGIONAL_COORDINATOR: "Special Regional Coordinator",
   CHAPTER_PRESIDENT: "Chapter President",
   VICE_PRESIDENT: "Vice President",
   SECRETARY: "Secretary",
