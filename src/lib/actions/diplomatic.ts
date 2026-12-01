@@ -33,7 +33,7 @@ async function uploadPhotoIfPresent(formData: FormData): Promise<string | undefi
   const file = formData.get("photo");
   if (!(file instanceof File) || file.size === 0) return undefined;
   if (file.size > MAX_PHOTO_BYTES) throw new Error(`"${file.name}" exceeds the 5MB photo limit.`);
-  const blob = await put(`profiles/${crypto.randomUUID()}-${file.name}`, file, { access: "public" });
+  const blob = await put(`profiles/${crypto.randomUUID()}-${file.name}`, file, { access: "private" });
   return blob.url;
 }
 

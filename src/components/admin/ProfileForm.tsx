@@ -5,6 +5,7 @@ import Image from "next/image";
 import type { OrganizationalProfile } from "@prisma/client";
 import { createProfile, type ProfileFormState } from "@/lib/actions/profiles";
 import { DIVISION_LABELS, DIVISION_ORDER } from "@/lib/divisionLabels";
+import { profilePhotoUrl } from "@/lib/publicAssetUrl";
 import { FormField } from "@/components/forms/FormField";
 import { Button } from "@/components/Button";
 
@@ -134,7 +135,7 @@ export function ProfileForm({
         </label>
         {profile?.photoUrl && (
           <Image
-            src={profile.photoUrl}
+            src={profilePhotoUrl(profile.id)}
             alt={profile.fullName}
             width={64}
             height={64}

@@ -4,6 +4,7 @@ import { Section, SectionHeading } from "@/components/Section";
 import { PartnershipForm } from "@/components/forms/PartnershipForm";
 import { PARTNERS } from "@/lib/constants";
 import { getPartners } from "@/lib/data/partners";
+import { partnerLogoUrl } from "@/lib/publicAssetUrl";
 
 export const metadata: Metadata = {
   title: "Become a Partner",
@@ -45,7 +46,7 @@ export default async function PartnerPage() {
         <div className="mt-10 grid grid-cols-2 gap-6 sm:grid-cols-4">
           {[
             ...PARTNERS.map((p) => ({ key: `const-${p.name}`, name: p.name, logo: p.logo })),
-            ...dbPartners.map((p) => ({ key: p.id, name: p.name, logo: p.logoUrl })),
+            ...dbPartners.map((p) => ({ key: p.id, name: p.name, logo: partnerLogoUrl(p.id) })),
           ].map((partner) => (
             <div
               key={partner.key}

@@ -9,6 +9,7 @@ import { getActiveChapters } from "@/lib/data/chapters";
 import { getLatestNews } from "@/lib/data/news";
 import { getUpcomingEvents } from "@/lib/data/events";
 import { getPartners } from "@/lib/data/partners";
+import { partnerLogoUrl } from "@/lib/publicAssetUrl";
 import { DONATIONS_LIVE, ORG_MISSION, ORG_MISSION_SECONDARY, PARTNERS } from "@/lib/constants";
 import { getContentValue } from "@/lib/data/content";
 
@@ -282,7 +283,7 @@ export default async function HomePage() {
         <div className="mt-10 grid grid-cols-2 gap-6 sm:grid-cols-4">
           {[
             ...PARTNERS.map((p) => ({ key: `const-${p.name}`, name: p.name, logo: p.logo })),
-            ...dbPartners.map((p) => ({ key: p.id, name: p.name, logo: p.logoUrl })),
+            ...dbPartners.map((p) => ({ key: p.id, name: p.name, logo: partnerLogoUrl(p.id) })),
           ].map((partner) => (
             <div
               key={partner.key}

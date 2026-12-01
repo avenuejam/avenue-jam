@@ -6,6 +6,7 @@ import { Section, SectionHeading } from "@/components/Section";
 import { PEOPLE } from "@/lib/constants";
 import { getPublicProfiles } from "@/lib/data/profiles";
 import { DIVISION_LABELS } from "@/lib/divisionLabels";
+import { profilePhotoUrl } from "@/lib/publicAssetUrl";
 
 export const metadata: Metadata = {
   title: "Leadership",
@@ -82,7 +83,7 @@ export default async function LeadershipPage() {
             photo={executiveDirector.photo}
           />
           {execOfficeProfiles.map((p) => (
-            <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl} />
+            <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl ? profilePhotoUrl(p.id) : null} />
           ))}
         </div>
       </Section>
@@ -94,7 +95,7 @@ export default async function LeadershipPage() {
             <LeaderCard key={m.name} name={m.name} role={m.role} photo={m.photo} />
           ))}
           {execBoardProfiles.map((p) => (
-            <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl} />
+            <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl ? profilePhotoUrl(p.id) : null} />
           ))}
         </div>
         <p className="mt-6 text-sm text-neutral-500">
@@ -112,7 +113,7 @@ export default async function LeadershipPage() {
           <SectionHeading eyebrow="Leadership" title={DIVISION_LABELS[division]} />
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {divisionProfiles.map((p) => (
-              <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl} />
+              <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl ? profilePhotoUrl(p.id) : null} />
             ))}
           </div>
         </Section>

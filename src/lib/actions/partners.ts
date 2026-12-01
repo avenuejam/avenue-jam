@@ -44,7 +44,7 @@ export async function createPartner(
     return { status: "error", message: `"${file.name}" exceeds the 5MB logo limit.` };
   }
 
-  const blob = await put(`partners/${crypto.randomUUID()}-${file.name}`, file, { access: "public" });
+  const blob = await put(`partners/${crypto.randomUUID()}-${file.name}`, file, { access: "private" });
 
   const partner = await prisma.partner.create({
     data: {

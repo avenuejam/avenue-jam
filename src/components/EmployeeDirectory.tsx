@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import { PEOPLE } from "@/lib/constants";
 import { DIVISION_LABELS } from "@/lib/divisionLabels";
+import { profilePhotoUrl } from "@/lib/publicAssetUrl";
 
 function initials(name: string) {
   return name
@@ -56,7 +57,7 @@ export function EmployeeDirectory({
       role: p.title,
       department: p.department || DIVISION_LABELS[p.division as keyof typeof DIVISION_LABELS] || "Other",
       bio: p.bio,
-      photo: p.photoUrl,
+      photo: p.photoUrl ? profilePhotoUrl(p.id) : null,
     }));
     return [...fromPeople, ...fromProfiles];
   }, [profiles]);

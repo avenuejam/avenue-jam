@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Image from "next/image";
 import type { Delegation, OrganizationalProfile, DiplomaticAssignment } from "@prisma/client";
 import { createRepresentative, type RepresentativeFormState } from "@/lib/actions/diplomatic";
+import { profilePhotoUrl } from "@/lib/publicAssetUrl";
 import { FormField } from "@/components/forms/FormField";
 import { Button } from "@/components/Button";
 
@@ -90,7 +91,7 @@ export function RepresentativeForm({
         </label>
         {representative?.photoUrl && (
           <Image
-            src={representative.photoUrl}
+            src={profilePhotoUrl(representative.id)}
             alt={representative.fullName}
             width={64}
             height={64}

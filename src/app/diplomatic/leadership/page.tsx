@@ -3,6 +3,7 @@ import Image from "next/image";
 import { PageHero } from "@/components/PageHero";
 import { Section, SectionHeading } from "@/components/Section";
 import { prisma } from "@/lib/prisma";
+import { profilePhotoUrl } from "@/lib/publicAssetUrl";
 
 export const metadata: Metadata = {
   title: "Diplomatic Representatives",
@@ -44,7 +45,7 @@ export default async function DiplomaticLeadershipPage() {
               <div key={r.id} className="rounded-xl border border-neutral-200 bg-white p-6">
                 {r.photoUrl ? (
                   <Image
-                    src={r.photoUrl}
+                    src={profilePhotoUrl(r.id)}
                     alt={r.fullName}
                     width={56}
                     height={56}

@@ -4,6 +4,7 @@ import { getPartners } from "@/lib/data/partners";
 import { deletePartner } from "@/lib/actions/partners";
 import { Table } from "@/components/admin/Table";
 import { PartnerForm } from "@/components/admin/PartnerForm";
+import { partnerLogoUrl } from "@/lib/publicAssetUrl";
 
 export const metadata: Metadata = { title: "Partners & Sponsors" };
 
@@ -32,14 +33,23 @@ export default async function AdminPartnersPage() {
           <Table
             columns={[
               { key: "logo", label: "Logo" },
+              { key: "order", label: "Order" },
               { key: "name", label: "Name" },
               { key: "website", label: "Website" },
               { key: "actions", label: "" },
             ]}
             rows={partners.map((p) => ({
               logo: (
-                <Image src={p.logoUrl} alt={p.name} width={48} height={48} unoptimized className="h-12 w-12 object-contain" />
+                <Image
+                  src={partnerLogoUrl(p.id)}
+                  alt={p.name}
+                  width={48}
+                  height={48}
+                  unoptimized
+                  className="h-12 w-12 object-contain"
+                />
               ),
+              order: p.sortOrder,
               name: p.name,
               website: p.website ?? "—",
               actions: (
@@ -56,7 +66,7 @@ export default async function AdminPartnersPage() {
 
       <h2 className="mt-12 text-lg font-semibold text-neutral-900">Add Partner</h2>
       <div className="mt-4">
-        <PartnerForm />
+        <PartnerForm existingPartners={partners.map((p) => ({ name: p.name, sortOrder: p.sortOrder }))} />
       </div>
     </div>
   );

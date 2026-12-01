@@ -7,8 +7,15 @@ import { Button } from "@/components/Button";
 
 const initialState: PartnerFormState = { status: "idle" };
 
-export function PartnerForm() {
+export function PartnerForm({
+  existingPartners = [],
+}: {
+  existingPartners?: { name: string; sortOrder: number }[];
+}) {
   const [state, formAction, pending] = useActionState(createPartner, initialState);
+
+  const nextOrder =
+    existingPartners.length === 0 ? 0 : Math.max(...existingPartners.map((p) => p.sortOrder)) + 1;
 
   return (
     <form action={formAction} className="space-y-6">
@@ -19,14 +26,32 @@ export function PartnerForm() {
       <div className="grid gap-6 sm:grid-cols-2">
         <FormField label="Name" name="name" error={state.fieldErrors?.name} />
         <FormField label="Website" name="website" required={false} placeholder="https://" error={state.fieldErrors?.website} />
-        <FormField
-          label="Display Order"
-          name="sortOrder"
-          type="number"
-          required={false}
-          defaultValue="0"
-          error={state.fieldErrors?.sortOrder}
-        />
+        <div>
+          <FormField
+            label="Display Order"
+            name="sortOrder"
+            type="number"
+            required={false}
+            defaultValue={String(nextOrder)}
+            error={state.fieldErrors?.sortOrder}
+          />
+          <p className="mt-1.5 text-xs text-neutral-500">
+            Lower numbers show first on the Partners page.{" "}
+            {existingPartners.length > 0 ? (
+              <>
+                Already in use:{" "}
+                {existingPartners
+                  .slice()
+                  .sort((a, b) => a.sortOrder - b.sortOrder)
+                  .map((p) => `${p.sortOrder} (${p.name})`)
+                  .join(", ")}
+                . We filled in the next open number — change it if you want this logo to appear earlier.
+              </>
+            ) : (
+              "No partners added yet, so 0 will show first."
+            )}
+          </p>
+        </div>
       </div>
 
       <div>
