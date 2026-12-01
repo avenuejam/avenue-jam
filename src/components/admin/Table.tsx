@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ExpandableText } from "./ExpandableText";
 
 export function Table({
   columns,
@@ -29,13 +30,7 @@ export function Table({
                 const value = row[col.key];
                 return (
                   <td key={col.key} className="max-w-xs px-4 py-3 text-neutral-700">
-                    {typeof value === "string" ? (
-                      <span className="line-clamp-2" title={value}>
-                        {value}
-                      </span>
-                    ) : (
-                      value
-                    )}
+                    {typeof value === "string" ? <ExpandableText text={value} /> : value}
                   </td>
                 );
               })}
