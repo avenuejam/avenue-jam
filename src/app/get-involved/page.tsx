@@ -3,29 +3,11 @@ import { PageHero } from "@/components/PageHero";
 import { Section, SectionHeading } from "@/components/Section";
 import { Button } from "@/components/Button";
 import { InterviewRequestForm } from "@/components/forms/InterviewRequestForm";
-import { OPEN_POSITIONS } from "@/lib/constants";
+import { getOpenPositions, getOpenPositionLabels } from "@/lib/data/openPositions";
 
 export const metadata: Metadata = {
   title: "Join AVENUE JAM",
   description: "Ways to get involved with AVENUE JAM as a student, volunteer, corporate team member, or partner.",
-};
-
-const positionRegions: Record<string, string[]> = {
-  "Special Regional Coordinator": [
-    "Houston",
-    "Austin",
-    "Dallas–Fort Worth",
-    "Miami-Dade County",
-    "Broward County",
-    "New York City",
-    "Long Island",
-    "Nashville",
-  ],
-  "State Lead": [
-    "Texas State (ex. Houston, Austin, Dallas–Fort Worth)",
-    "New York State (ex. New York, Brooklyn, Queens, Richmond, Bronx)",
-    "Florida State (ex. Miami-Dade, Broward)",
-  ],
 };
 
 const paths = [
@@ -61,7 +43,9 @@ const paths = [
   },
 ];
 
-export default function GetInvolvedPage() {
+export default async function GetInvolvedPage() {
+  const [openPositions, positionLabels] = await Promise.all([getOpenPositions(), getOpenPositionLabels()]);
+
   return (
     <>
       <PageHero
@@ -105,54 +89,60 @@ export default function GetInvolvedPage() {
           title="Open positions"
           description="These national positions are currently unfilled. If you're interested in one — or think you'd be a fit somewhere not listed — request an interview below."
         />
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {OPEN_POSITIONS.filter((p) => p !== "Other / Not Listed").map((position) => {
-            const regions = positionRegions[position];
-            if (regions) {
+        {openPositions.length === 0 ? (
+          <p className="mt-8 text-sm text-neutral-500">
+            All national positions are currently filled. Request an interview below if you&apos;d still like to be
+            considered for something not listed.
+          </p>
+        ) : (
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {openPositions.map((position) => {
+              if (position.regions) {
+                return (
+                  <details
+                    key={position.label}
+                    className="group rounded-lg border border-neutral-200 px-4 py-3 open:bg-brand-50"
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-brand-950">
+                      {position.label}
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 10 10"
+                        fill="none"
+                        aria-hidden="true"
+                        className="shrink-0 transition-transform group-open:rotate-180"
+                      >
+                        <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" />
+                      </svg>
+                    </summary>
+                    <ul className="mt-3 space-y-1.5 text-sm text-neutral-600">
+                      {position.regions.map((region) => (
+                        <li key={region} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand-600" />
+                          <span>{region}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                );
+              }
               return (
-                <details
-                  key={position}
-                  className="group rounded-lg border border-neutral-200 px-4 py-3 open:bg-brand-50"
+                <div
+                  key={position.label}
+                  className="rounded-lg border border-neutral-200 px-4 py-3 text-sm font-medium text-brand-950"
                 >
-                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-brand-950">
-                    {position}
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 10 10"
-                      fill="none"
-                      aria-hidden="true"
-                      className="shrink-0 transition-transform group-open:rotate-180"
-                    >
-                      <path d="M2 3.5L5 6.5L8 3.5" stroke="currentColor" strokeWidth="1.5" />
-                    </svg>
-                  </summary>
-                  <ul className="mt-3 space-y-1.5 text-sm text-neutral-600">
-                    {regions.map((region) => (
-                      <li key={region} className="flex items-start gap-2">
-                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-brand-600" />
-                        <span>{region}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
+                  {position.label}
+                </div>
               );
-            }
-            return (
-              <div
-                key={position}
-                className="rounded-lg border border-neutral-200 px-4 py-3 text-sm font-medium text-brand-950"
-              >
-                {position}
-              </div>
-            );
-          })}
-        </div>
+            })}
+          </div>
+        )}
 
         <div className="mx-auto mt-10 max-w-2xl rounded-2xl border border-neutral-200 p-6 sm:p-10">
           <h3 className="text-xl font-bold text-brand-950">Request an Interview</h3>
           <div className="mt-6">
-            <InterviewRequestForm />
+            <InterviewRequestForm positions={positionLabels} />
           </div>
         </div>
       </Section>

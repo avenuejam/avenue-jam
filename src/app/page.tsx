@@ -8,13 +8,19 @@ import { CivicIcon, HumanRightsIcon, LegalIcon } from "@/components/icons";
 import { getActiveChapters } from "@/lib/data/chapters";
 import { getLatestNews } from "@/lib/data/news";
 import { getUpcomingEvents } from "@/lib/data/events";
+import { getPartners } from "@/lib/data/partners";
 import { DONATIONS_LIVE, ORG_MISSION, ORG_MISSION_SECONDARY, PARTNERS } from "@/lib/constants";
+import { getContentValue } from "@/lib/data/content";
 
 export default async function HomePage() {
-  const [chapters, news, events] = await Promise.all([
+  const [chapters, news, events, dbPartners, heroEyebrow, headline, intro] = await Promise.all([
     getActiveChapters(),
     getLatestNews(3),
     getUpcomingEvents(3),
+    getPartners(),
+    getContentValue("homepage.cta"),
+    getContentValue("homepage.headline"),
+    getContentValue("homepage.intro"),
   ]);
 
   return (
@@ -39,17 +45,11 @@ export default async function HomePage() {
         />
         <Container className="relative py-20 sm:py-28">
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-white">
-              A National Youth-Led Nonprofit
-            </p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-white">{heroEyebrow}</p>
             <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight text-white sm:text-6xl">
-              Educating the next generation of civic and human rights leaders.
+              {headline}
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white sm:text-xl">
-              A youth-led, nonpartisan nonprofit delivering civic, legal, and human rights
-              education to America&apos;s youth through a national, school-by-school chapter
-              model.
-            </p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white sm:text-xl">{intro}</p>
 
             <div className="mt-9 flex flex-wrap gap-3">
               {DONATIONS_LIVE && (
@@ -199,7 +199,7 @@ export default async function HomePage() {
           <StatCard value="2026" label="Founded" />
           <StatCard value="3" label="Curriculum Units" />
           <StatCard value="NYC" label="National HQ" />
-          <StatCard value="3" label="States" />
+          <StatCard value="5" label="States" />
           <StatCard value="8" label="Special Regions" />
         </div>
       </Section>
@@ -280,9 +280,12 @@ export default async function HomePage() {
           center
         />
         <div className="mt-10 grid grid-cols-2 gap-6 sm:grid-cols-4">
-          {PARTNERS.map((partner) => (
+          {[
+            ...PARTNERS.map((p) => ({ key: `const-${p.name}`, name: p.name, logo: p.logo })),
+            ...dbPartners.map((p) => ({ key: p.id, name: p.name, logo: p.logoUrl })),
+          ].map((partner) => (
             <div
-              key={partner.name}
+              key={partner.key}
               className="flex h-24 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 p-4"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -30,16 +30,46 @@ const CHAPTER_ROLE_OPTIONS = [
   { value: "RECRUITMENT_OUTREACH_OFFICER", label: "Recruitment & Outreach Officer" },
 ];
 
+const DIPLOMATIC_ROLE_OPTIONS = [
+  { value: "DIPLOMATIC_DIRECTOR", label: "Director of the Diplomatic Section" },
+  { value: "DIPLOMATIC_DEPUTY_DIRECTOR", label: "Deputy Director" },
+  { value: "DIPLOMATIC_CHIEF_OF_STAFF", label: "Chief of Staff" },
+  { value: "DIPLOMATIC_DIRECTOR_OF_INTERNATIONAL_AFFAIRS", label: "Director of International Affairs" },
+  { value: "DIPLOMATIC_NATIONAL_REPRESENTATIVE", label: "National Representative" },
+  { value: "DIPLOMATIC_SPECIAL_REPRESENTATIVE", label: "Special Representative" },
+  { value: "DIPLOMATIC_REGIONAL_REPRESENTATIVE", label: "Regional Representative" },
+  { value: "DIPLOMATIC_DELEGATION_COORDINATOR", label: "Delegation Coordinator" },
+  { value: "DIPLOMATIC_AFFAIRS_OFFICER", label: "Diplomatic Affairs Officer" },
+];
+
 const REGIONAL_ROLE_VALUES = new Set(REGIONAL_ROLE_OPTIONS.map((r) => r.value));
 const CHAPTER_ROLE_VALUES = new Set(CHAPTER_ROLE_OPTIONS.map((r) => r.value));
 
-export function UserForm({ chapters }: { chapters: { id: string; name: string }[] }) {
-  const [state, formAction, pending] = useActionState(createStaffUser, initialState);
-  const [role, setRole] = useState("");
+type ExistingUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  chapterId: string | null;
+  regionAssignment: string | null;
+};
+
+export function UserForm({
+  chapters,
+  user,
+  action = createStaffUser,
+}: {
+  chapters: { id: string; name: string }[];
+  user?: ExistingUser;
+  action?: (prevState: UserFormState, formData: FormData) => Promise<UserFormState>;
+}) {
+  const [state, formAction, pending] = useActionState(action, initialState);
+  const [role, setRole] = useState(user?.role ?? "");
   const isChapterRole = CHAPTER_ROLE_VALUES.has(role);
   const isRegionalRole = REGIONAL_ROLE_VALUES.has(role);
+  const isEditing = !!user;
 
-  if (state.status === "success") {
+  if (state.status === "success" && !isEditing) {
     return (
       <div className="rounded-md border border-green-200 bg-green-50 p-4 text-sm text-green-800">
         {state.message}
@@ -54,10 +84,22 @@ export function UserForm({ chapters }: { chapters: { id: string; name: string }[
           {state.message}
         </div>
       )}
+      {state.status === "success" && state.message && isEditing && (
+        <div className="rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800 sm:col-span-2">
+          {state.message}
+        </div>
+      )}
 
-      <FormField label="Name" name="name" error={state.fieldErrors?.name} />
-      <FormField label="Email" name="email" type="email" error={state.fieldErrors?.email} />
-      <FormField label="Temporary Password" name="password" type="password" error={state.fieldErrors?.password} />
+      <FormField label="Name" name="name" defaultValue={user?.name} error={state.fieldErrors?.name} />
+      <FormField label="Email" name="email" type="email" defaultValue={user?.email} error={state.fieldErrors?.email} />
+      <FormField
+        label={isEditing ? "Reset Password (optional)" : "Temporary Password"}
+        name="password"
+        type="password"
+        required={!isEditing}
+        placeholder={isEditing ? "Leave blank to keep current password" : undefined}
+        error={state.fieldErrors?.password}
+      />
       <div>
         <label htmlFor="role" className="text-sm font-medium text-neutral-800">
           Role <span className="text-brand-600">*</span>
@@ -94,6 +136,13 @@ export function UserForm({ chapters }: { chapters: { id: string; name: string }[
               </option>
             ))}
           </optgroup>
+          <optgroup label="Diplomatic Section">
+            {DIPLOMATIC_ROLE_OPTIONS.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </optgroup>
         </select>
         {state.fieldErrors?.role && <p className="mt-1 text-sm text-red-600">{state.fieldErrors.role}</p>}
       </div>
@@ -107,7 +156,7 @@ export function UserForm({ chapters }: { chapters: { id: string; name: string }[
             id="regionAssignment"
             name="regionAssignment"
             required
-            defaultValue=""
+            defaultValue={user?.regionAssignment ?? ""}
             className="mt-1.5 w-full rounded-md border border-neutral-300 px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           >
             <option value="" disabled>
@@ -134,7 +183,7 @@ export function UserForm({ chapters }: { chapters: { id: string; name: string }[
             id="chapterId"
             name="chapterId"
             required
-            defaultValue=""
+            defaultValue={user?.chapterId ?? ""}
             className="mt-1.5 w-full rounded-md border border-neutral-300 px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
           >
             <option value="" disabled>
@@ -154,7 +203,7 @@ export function UserForm({ chapters }: { chapters: { id: string; name: string }[
 
       <div className="sm:col-span-2">
         <Button type="submit" disabled={pending}>
-          {pending ? "Creating..." : "Create Account"}
+          {pending ? "Saving..." : isEditing ? "Save Changes" : "Create Account"}
         </Button>
       </div>
     </form>

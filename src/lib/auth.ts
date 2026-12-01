@@ -48,6 +48,34 @@ export const RESOURCE_LIBRARY_ROLES: UserRole[] = [...CONTENT_ROLES, ...CHAPTER_
  */
 export const REGIONAL_LEADERSHIP_ROLES: UserRole[] = ["STATE_LEAD", "SPECIAL_REGIONAL_COORDINATOR"];
 
+/**
+ * Diplomatic Section management tier: full /admin/diplomatic access
+ * (representatives, delegations, partnerships, applications, events, news).
+ * Holding one of these titles does not grant any other admin access —
+ * national oversight is layered on separately via ADMIN_ROLES below.
+ */
+export const DIPLOMATIC_ADMIN_ROLES: UserRole[] = [
+  "DIPLOMATIC_DIRECTOR",
+  "DIPLOMATIC_DEPUTY_DIRECTOR",
+  "DIPLOMATIC_CHIEF_OF_STAFF",
+  "DIPLOMATIC_DIRECTOR_OF_INTERNATIONAL_AFFAIRS",
+];
+
+/**
+ * Diplomatic Section field tier: profile only, no dashboard of their own —
+ * same as CHAPTER_LEADERSHIP_ROLES has no admin rights today.
+ */
+export const DIPLOMATIC_FIELD_ROLES: UserRole[] = [
+  "DIPLOMATIC_NATIONAL_REPRESENTATIVE",
+  "DIPLOMATIC_SPECIAL_REPRESENTATIVE",
+  "DIPLOMATIC_REGIONAL_REPRESENTATIVE",
+  "DIPLOMATIC_DELEGATION_COORDINATOR",
+  "DIPLOMATIC_AFFAIRS_OFFICER",
+];
+
+/** Everyone who holds a Diplomatic Section title, for directory/count queries. */
+export const DIPLOMATIC_ALL_ROLES: UserRole[] = [...DIPLOMATIC_ADMIN_ROLES, ...DIPLOMATIC_FIELD_ROLES];
+
 async function requireRole(allowed: UserRole[], deniedRedirect = "/admin") {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
@@ -95,6 +123,21 @@ export async function requireChapterDashboardSession() {
 }
 
 /**
+ * Layout-level gate for the Diplomatic Section dashboard (/admin/diplomatic).
+ * ADMIN_ROLES (national administrators, the Executive Director) retain
+ * oversight without needing a diplomatic title; everyone else is denied to
+ * the public site rather than looping into a dashboard they can't use.
+ */
+export async function requireDiplomaticSession() {
+  const session = await auth();
+  if (!session?.user) redirect("/admin/login");
+  if (DIPLOMATIC_ADMIN_ROLES.includes(session.user.role) || ADMIN_ROLES.includes(session.user.role)) {
+    return session;
+  }
+  redirect("/");
+}
+
+/**
  * Regional pages need the caller's regionAssignment to scope their queries,
  * which isn't in the JWT session (see src/auth.ts) — fetched from the DB the
  * same way /resources/page.tsx fetches chapterId. Redirects to /admin/region
@@ -122,6 +165,16 @@ export async function requireOwnChapter() {
 
 /** Applications review, raw form submissions. */
 export function requireAdminSession() {
+  return requireRole(ADMIN_ROLES);
+}
+
+/**
+ * National org-management tier: directory/profiles, trash, reports,
+ * documents, announcements, and chapter/application permanent deletion.
+ * Same tier as requireAdminSession — named separately so call sites read
+ * clearly for what they're actually gating.
+ */
+export function requireOrgManagementSession() {
   return requireRole(ADMIN_ROLES);
 }
 

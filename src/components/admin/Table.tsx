@@ -24,12 +24,21 @@ export function Table({
         </thead>
         <tbody className="divide-y divide-neutral-100">
           {rows.map((row, i) => (
-            <tr key={i} className="align-top">
-              {columns.map((col) => (
-                <td key={col.key} className="max-w-xs px-4 py-3 text-neutral-700">
-                  {row[col.key]}
-                </td>
-              ))}
+            <tr key={i} className="align-top even:bg-neutral-50/60 hover:bg-brand-50/50">
+              {columns.map((col) => {
+                const value = row[col.key];
+                return (
+                  <td key={col.key} className="max-w-xs px-4 py-3 text-neutral-700">
+                    {typeof value === "string" ? (
+                      <span className="line-clamp-2" title={value}>
+                        {value}
+                      </span>
+                    ) : (
+                      value
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

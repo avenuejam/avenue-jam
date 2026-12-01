@@ -53,7 +53,7 @@ export function EventForm({
         <FormField
           label="Scope"
           name="scope"
-          options={["NATIONAL", "REGIONAL", "CHAPTER"]}
+          options={["NATIONAL", "REGIONAL", "CHAPTER", "DIPLOMATIC"]}
           defaultValue={event?.scope}
           error={state.fieldErrors?.scope}
         />

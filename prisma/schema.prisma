@@ -30,12 +30,16 @@ enum EventScope {
   NATIONAL
   REGIONAL
   CHAPTER
+  DIPLOMATIC
 }
 
 // National portal roles (ADMIN_ROLES/CONTENT_ROLES in src/lib/auth.ts), plus
 // chapter-leadership roles (resource library + own-chapter dashboard, scoped
-// via chapterId) and regional-leadership roles (own-region applications +
-// chapters, scoped via regionAssignment below).
+// via chapterId), regional-leadership roles (own-region applications +
+// chapters, scoped via regionAssignment below), and Diplomatic Section roles
+// (DIPLOMATIC_ADMIN_ROLES/DIPLOMATIC_FIELD_ROLES in src/lib/auth.ts — the
+// first four manage /admin/diplomatic, the rest are profile-only, same as
+// chapter leadership has no admin rights of its own).
 enum UserRole {
   NATIONAL_ADMINISTRATOR
   EXECUTIVE_DIRECTOR
@@ -50,6 +54,15 @@ enum UserRole {
   TREASURER
   PROGRAMS_CURRICULUM_OFFICER
   RECRUITMENT_OUTREACH_OFFICER
+  DIPLOMATIC_DIRECTOR // Diplomatic Section management tier — /admin/diplomatic
+  DIPLOMATIC_DEPUTY_DIRECTOR
+  DIPLOMATIC_CHIEF_OF_STAFF
+  DIPLOMATIC_DIRECTOR_OF_INTERNATIONAL_AFFAIRS
+  DIPLOMATIC_NATIONAL_REPRESENTATIVE // Diplomatic Section field tier — profile only, no dashboard
+  DIPLOMATIC_SPECIAL_REPRESENTATIVE
+  DIPLOMATIC_REGIONAL_REPRESENTATIVE
+  DIPLOMATIC_DELEGATION_COORDINATOR
+  DIPLOMATIC_AFFAIRS_OFFICER
 }
 
 enum CurriculumUnit {
@@ -58,19 +71,79 @@ enum CurriculumUnit {
   LEGAL_RIGHTS_LITERACY
 }
 
+// Groupings used by the centralized profile system (OrganizationalProfile)
+// to populate the public Leadership/Directory pages — mirrors the
+// groupings already described in /about/directory's static copy.
+enum LeadershipDivision {
+  EXECUTIVE_OFFICE
+  EXECUTIVE_BOARD
+  NATIONAL_CENTRAL_OPERATIONS
+  GEOGRAPHIC_LEADERSHIP
+  DIPLOMATIC_SECTION
+  CHAPTER_LEADERSHIP
+}
+
+enum ProfileStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum DelegationStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+}
+
+// Lets NewsArticle carry both general AVENUE JAM news and Diplomatic
+// Section news without a parallel "DiplomaticNews" model.
+enum ContentDivision {
+  GENERAL
+  DIPLOMATIC
+}
+
+enum DocumentCategory {
+  GOVERNANCE
+  EXECUTIVE_BOARD
+  NATIONAL_OPERATIONS
+  DIPLOMATIC_SECTION
+  REGIONAL_LEADERSHIP
+  CHAPTERS
+  POLICIES
+  REPORTS
+  INSTITUTIONAL_PARTNERSHIPS
+}
+
+enum AnnouncementAudience {
+  ALL_STAFF
+  EXECUTIVE
+  REGIONAL
+  DIPLOMATIC
+  CHAPTER
+}
+
 model User {
-  id                   String               @id @default(cuid())
-  name                 String
-  email                String               @unique
-  passwordHash         String
-  role                 UserRole
-  active               Boolean              @default(true)
-  chapterId            String?
-  chapter              Chapter?             @relation(fields: [chapterId], references: [id])
-  regionAssignment     String? // for STATE_LEAD/SPECIAL_REGIONAL_COORDINATOR — matches Chapter.region (see src/lib/regions.ts)
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
-  reviewedApplications ChapterApplication[]
+  id                      String                  @id @default(cuid())
+  name                    String
+  email                   String                  @unique
+  passwordHash            String
+  role                    UserRole
+  active                  Boolean                 @default(true)
+  chapterId               String?
+  chapter                 Chapter?                @relation(fields: [chapterId], references: [id])
+  regionAssignment        String? // for STATE_LEAD/SPECIAL_REGIONAL_COORDINATOR — matches Chapter.region (see src/lib/regions.ts)
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
+  reviewedApplications    ChapterApplication[]
+  reviewedDiplomaticApps  DiplomaticApplication[]
+  // The public-facing organizational profile, if one exists — optional both
+  // ways (an internal-only account may have no profile; a public
+  // representative may have a profile with no login). Deleting the account
+  // never deletes the profile (see OrganizationalProfile.userId).
+  profile                 OrganizationalProfile?
+  uploadedDocuments       InternalDocument[]
+  announcements           InternalAnnouncement[]
+  auditLogEntries         AuditLog[]
+  contentEdits            SiteContentBlock[]
 }
 
 model Lesson {
@@ -120,24 +193,39 @@ model ChapterApplication {
   advisorName         String
   advisorEmail        String
   advisorPhone        String?
-  fileUploads         String? // JSON-encoded array of stored file paths
+  fileUploads         String? // JSON-encoded array of private Blob pathnames (see /api/chapter-applications/[id]/files/[index])
   status              ApplicationStatus @default(SUBMITTED)
   reviewNote          String?
   reviewedAt          DateTime?
   reviewedById        String?
-  reviewedBy          User?             @relation(fields: [reviewedById], references: [id])
+  reviewedBy          User?             @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  archivedAt          DateTime? // archived (recoverable, see /admin/trash) vs. permanently deleted (row removed)
   createdAt           DateTime          @default(now())
 }
 
 model NewsArticle {
-  id          String   @id @default(cuid())
-  slug        String   @unique
+  id          String          @id @default(cuid())
+  slug        String          @unique
   title       String
   category    String // "News" | "Announcement" | "Press Release" | "Success Story"
   excerpt     String
   body        String
   coverImage  String?
-  publishedAt DateTime @default(now())
+  division    ContentDivision @default(GENERAL)
+  featured    Boolean         @default(false) // homepage "Featured news"
+  publishedAt DateTime        @default(now())
+}
+
+// Sponsor/partner logos shown on the homepage and /partner page. Additive
+// alongside the PARTNERS constant in src/lib/constants.ts — real existing
+// logos stay there; new ones added from the dashboard land here.
+model Partner {
+  id        String   @id @default(cuid())
+  name      String
+  logoUrl   String // public Blob URL
+  website   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
 }
 
 model Event {
@@ -150,21 +238,23 @@ model Event {
   location    String
   description String
   registerUrl String?
+  featured    Boolean    @default(false) // homepage "Featured events"
   chapterId   String?
   chapter     Chapter?   @relation(fields: [chapterId], references: [id])
 }
 
 model ContactSubmission {
-  id        String   @id @default(cuid())
-  name      String
-  email     String
-  subject   String
-  message   String
-  createdAt DateTime @default(now())
+  id         String    @id @default(cuid())
+  name       String
+  email      String
+  subject    String
+  message    String
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
 }
 
 model VolunteerApplication {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   name         String
   email        String
   phone        String?
@@ -172,22 +262,24 @@ model VolunteerApplication {
   interests    String
   availability String
   experience   String?
-  createdAt    DateTime @default(now())
+  archivedAt   DateTime?
+  createdAt    DateTime  @default(now())
 }
 
 model PartnershipRequest {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   organizationName String
   contactName    String
   email          String
   phone          String?
   partnershipType String
   message        String
-  createdAt      DateTime @default(now())
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
 }
 
 model SpeakerRequest {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   requesterName String
   email         String
   organization  String
@@ -196,15 +288,162 @@ model SpeakerRequest {
   topic         String
   audience      String
   message       String?
-  createdAt     DateTime @default(now())
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
 }
 
 model InterviewRequest {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   name          String
   email         String
   position      String
   location      String?
   experience    String
-  createdAt     DateTime @default(now())
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+// --- Phase 4: centralized profile system ---
+
+model OrganizationalProfile {
+  id                  String             @id @default(cuid())
+  userId              String?            @unique
+  user                User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName            String
+  displayName         String?
+  title               String
+  division            LeadershipDivision
+  department          String?
+  region              String?
+  countryOrState      String?
+  bio                 String?
+  photoUrl            String?
+  email               String?
+  publicContact       String?
+  appointedAt         DateTime?
+  leadershipCategory  String? // free-text subgroup used for ordering within a division, e.g. "Executive Board"
+  sortOrder           Int                @default(0)
+  publicVisible       Boolean            @default(false)
+  featuredOnHomepage  Boolean            @default(false)
+  status              ProfileStatus      @default(ACTIVE)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  appointments        Appointment[]
+  diplomaticAssignment DiplomaticAssignment?
+}
+
+model Appointment {
+  id        String             @id @default(cuid())
+  profileId String
+  profile   OrganizationalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  title     String
+  division  LeadershipDivision
+  startDate DateTime
+  endDate   DateTime?
+  current   Boolean            @default(true)
+  notes     String?
+  createdAt DateTime           @default(now())
+}
+
+// --- Phase 4: Diplomatic Section ---
+
+model DiplomaticAssignment {
+  id           String      @id @default(cuid())
+  profileId    String      @unique
+  profile      OrganizationalProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  role         String // display title, e.g. "National Representative"
+  country      String?
+  region       String?
+  delegationId String?
+  delegation   Delegation? @relation(fields: [delegationId], references: [id])
+  createdAt    DateTime    @default(now())
+}
+
+model Delegation {
+  id          String                 @id @default(cuid())
+  name        String
+  description String?
+  country     String?
+  status      DelegationStatus       @default(PLANNED)
+  startDate   DateTime?
+  endDate     DateTime?
+  members     DiplomaticAssignment[]
+  createdAt   DateTime               @default(now())
+}
+
+model InstitutionalPartnership {
+  id          String   @id @default(cuid())
+  name        String
+  type        String?
+  description String?
+  website     String?
+  createdAt   DateTime @default(now())
+}
+
+model DiplomaticApplication {
+  id                   String            @id @default(cuid())
+  applicantName        String
+  email                String
+  schoolOrOrganization String?
+  country              String?
+  programInterest      String
+  motivation           String
+  status               ApplicationStatus @default(SUBMITTED)
+  reviewNote           String?
+  reviewedAt           DateTime?
+  reviewedById         String?
+  reviewedBy           User?             @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+  archivedAt           DateTime?
+  createdAt            DateTime          @default(now())
+}
+
+// --- Phase 4: national organizational management ---
+
+model InternalDocument {
+  id             String           @id @default(cuid())
+  title          String
+  description    String?
+  category       DocumentCategory
+  fileUrl        String // private Blob URL — never sent to the client directly
+  fileName       String
+  visibleToRoles UserRole[]
+  uploadedById   String?
+  uploadedBy     User?            @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now())
+}
+
+model InternalAnnouncement {
+  id          String                  @id @default(cuid())
+  title       String
+  body        String
+  audiences   AnnouncementAudience[]
+  publishedAt DateTime                @default(now())
+  expiresAt   DateTime?
+  createdById String?
+  createdBy   User?                   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String // e.g. "user.deactivated", "chapter.deleted", "application.archived"
+  entityType String
+  entityId   String?
+  summary    String
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+}
+
+// Scoped CMS: Draft -> Preview -> Publish for specific named text blocks
+// (homepage/about/diplomatic/footer copy). Not a generic page builder — see
+// README.md's Phase 4 section for what's deliberately out of scope.
+model SiteContentBlock {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. "homepage.headline"
+  label       String
+  value       String // published
+  draftValue  String? // staged, unpublished edit
+  updatedById String?
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime @updatedAt
 }

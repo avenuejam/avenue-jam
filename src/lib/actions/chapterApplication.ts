@@ -1,8 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { put } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
 
 const schema = z.object({
@@ -25,7 +24,7 @@ export type ChapterApplicationState = {
   fieldErrors?: Partial<Record<keyof z.infer<typeof schema>, string>>;
 };
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per file, placeholder local storage limit
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB per file
 
 export async function submitChapterApplication(
   _prevState: ChapterApplicationState,
@@ -47,12 +46,14 @@ export async function submitChapterApplication(
     .getAll("fileUploads")
     .filter((f): f is File => f instanceof File && f.size > 0);
 
-  const storedPaths: string[] = [];
+  // Private Blob storage — the uploaded file is never reachable from a
+  // public URL. Downloads go through the authenticated
+  // /api/chapter-applications/[id]/files/[index] route instead (see that
+  // route for the actual access-control boundary).
+  const storedFiles: { url: string; fileName: string }[] = [];
 
   if (files.length > 0) {
     const applicationId = crypto.randomUUID();
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "chapter-applications", applicationId);
-    await mkdir(uploadDir, { recursive: true });
 
     for (const file of files) {
       if (file.size > MAX_FILE_BYTES) {
@@ -62,16 +63,15 @@ export async function submitChapterApplication(
         };
       }
       const safeName = file.name.replace(/[^a-zA-Z0-9_.-]/g, "_");
-      const buffer = Buffer.from(await file.arrayBuffer());
-      await writeFile(path.join(uploadDir, safeName), buffer);
-      storedPaths.push(`/uploads/chapter-applications/${applicationId}/${safeName}`);
+      const blob = await put(`chapter-applications/${applicationId}/${safeName}`, file, { access: "private" });
+      storedFiles.push({ url: blob.url, fileName: file.name });
     }
   }
 
   await prisma.chapterApplication.create({
     data: {
       ...parsed.data,
-      fileUploads: storedPaths.length > 0 ? JSON.stringify(storedPaths) : null,
+      fileUploads: storedFiles.length > 0 ? JSON.stringify(storedFiles) : null,
     },
   });
 

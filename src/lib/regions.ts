@@ -20,6 +20,7 @@ export type Region = {
 export const REGIONS: Region[] = [
   { name: "Florida State", type: "STATE", homeState: "FL" },
   { name: "New York State", type: "STATE", homeState: "NY" },
+  { name: "New Jersey State", type: "STATE", homeState: "NJ" },
   { name: "Texas State", type: "STATE", homeState: "TX" },
   { name: "New York City SR", type: "SPECIAL_REGION", homeState: "NY" },
   { name: "Long Island SR", type: "SPECIAL_REGION", homeState: "NY" },

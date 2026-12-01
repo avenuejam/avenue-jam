@@ -4,6 +4,8 @@ import Link from "next/link";
 import { PageHero } from "@/components/PageHero";
 import { Section, SectionHeading } from "@/components/Section";
 import { PEOPLE } from "@/lib/constants";
+import { getPublicProfiles } from "@/lib/data/profiles";
+import { DIVISION_LABELS } from "@/lib/divisionLabels";
 
 export const metadata: Metadata = {
   title: "Leadership",
@@ -18,7 +20,7 @@ function initials(name: string) {
     .slice(0, 2);
 }
 
-function LeaderCard({ name, role, photo }: { name: string; role: string; photo?: string }) {
+function LeaderCard({ name, role, photo }: { name: string; role: string; photo?: string | null }) {
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-6">
       {photo ? (
@@ -27,6 +29,7 @@ function LeaderCard({ name, role, photo }: { name: string; role: string; photo?:
           alt={name}
           width={56}
           height={56}
+          unoptimized={photo.startsWith("http")}
           className="h-14 w-14 rounded-full object-cover"
         />
       ) : (
@@ -43,7 +46,20 @@ function LeaderCard({ name, role, photo }: { name: string; role: string; photo?:
 const executiveDirector = PEOPLE.find((p) => p.department === "Office of the Executive Director")!;
 const executiveBoard = PEOPLE.filter((p) => p.department === "Office of the National Executive Board");
 
-export default function LeadershipPage() {
+export default async function LeadershipPage() {
+  // Additive merge with the real, hand-maintained PEOPLE array above — the
+  // centralized profile system (/admin/directory) lets administrators add
+  // to this page without touching source code, but existing real entries
+  // are never altered or removed by it.
+  const profiles = await getPublicProfiles();
+  const byDivision = (division: string) => profiles.filter((p) => p.division === division);
+
+  const execOfficeProfiles = byDivision("EXECUTIVE_OFFICE");
+  const execBoardProfiles = byDivision("EXECUTIVE_BOARD");
+  const otherDivisions = (["NATIONAL_CENTRAL_OPERATIONS", "GEOGRAPHIC_LEADERSHIP", "DIPLOMATIC_SECTION"] as const)
+    .map((division) => ({ division, profiles: byDivision(division) }))
+    .filter((d) => d.profiles.length > 0);
+
   return (
     <>
       <PageHero
@@ -65,6 +81,9 @@ export default function LeadershipPage() {
             role={executiveDirector.role}
             photo={executiveDirector.photo}
           />
+          {execOfficeProfiles.map((p) => (
+            <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl} />
+          ))}
         </div>
       </Section>
 
@@ -73,6 +92,9 @@ export default function LeadershipPage() {
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {executiveBoard.map((m) => (
             <LeaderCard key={m.name} name={m.name} role={m.role} photo={m.photo} />
+          ))}
+          {execBoardProfiles.map((p) => (
+            <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl} />
           ))}
         </div>
         <p className="mt-6 text-sm text-neutral-500">
@@ -84,6 +106,17 @@ export default function LeadershipPage() {
           .
         </p>
       </Section>
+
+      {otherDivisions.map(({ division, profiles: divisionProfiles }) => (
+        <Section key={division}>
+          <SectionHeading eyebrow="Leadership" title={DIVISION_LABELS[division]} />
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {divisionProfiles.map((p) => (
+              <LeaderCard key={p.id} name={p.displayName || p.fullName} role={p.title} photo={p.photoUrl} />
+            ))}
+          </div>
+        </Section>
+      ))}
     </>
   );
 }

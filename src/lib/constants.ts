@@ -121,6 +121,18 @@ export const NAV_LINKS: { label: string; href: string; children?: { label: strin
     ],
   },
   {
+    label: "Diplomatic Section",
+    href: "/diplomatic",
+    children: [
+      { label: "Overview", href: "/diplomatic" },
+      { label: "Representatives", href: "/diplomatic/leadership" },
+      { label: "Programs & Initiatives", href: "/diplomatic/programs" },
+      { label: "News & Announcements", href: "/diplomatic/news" },
+      { label: "Events", href: "/diplomatic/events" },
+      { label: "Apply", href: "/diplomatic/apply" },
+    ],
+  },
+  {
     label: "Chapters",
     href: "/chapters",
     children: [
@@ -157,6 +169,7 @@ export const FOOTER_PROGRAM_LINKS = [
 export const FOOTER_ORG_LINKS = [
   { label: "About Us", href: "/about" },
   { label: "Leadership", href: "/about/leadership" },
+  { label: "Diplomatic Section", href: "/diplomatic" },
   { label: "Chapter Directory", href: "/chapters" },
   { label: "News", href: "/news" },
   { label: "Contact", href: "/contact" },

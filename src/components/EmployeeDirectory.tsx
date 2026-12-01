@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { PEOPLE } from "@/lib/constants";
+import { DIVISION_LABELS } from "@/lib/divisionLabels";
 
 function initials(name: string) {
   return name
@@ -12,16 +13,60 @@ function initials(name: string) {
     .slice(0, 2);
 }
 
-export function EmployeeDirectory() {
+type DirectoryEntry = {
+  key: string;
+  name: string;
+  role: string;
+  department: string;
+  explanation?: string;
+  bio?: string | null;
+  photo?: string | null;
+};
+
+export function EmployeeDirectory({
+  profiles = [],
+}: {
+  profiles?: {
+    id: string;
+    fullName: string;
+    displayName: string | null;
+    title: string;
+    division: string;
+    department: string | null;
+    bio: string | null;
+    photoUrl: string | null;
+  }[];
+}) {
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("All Departments");
 
+  const entries: DirectoryEntry[] = useMemo(() => {
+    const fromPeople: DirectoryEntry[] = PEOPLE.map((p) => ({
+      key: `people-${p.name}`,
+      name: p.name,
+      role: p.role,
+      department: p.department,
+      explanation: p.explanation,
+      bio: p.bio,
+      photo: p.photo,
+    }));
+    const fromProfiles: DirectoryEntry[] = profiles.map((p) => ({
+      key: `profile-${p.id}`,
+      name: p.displayName || p.fullName,
+      role: p.title,
+      department: p.department || DIVISION_LABELS[p.division as keyof typeof DIVISION_LABELS] || "Other",
+      bio: p.bio,
+      photo: p.photoUrl,
+    }));
+    return [...fromPeople, ...fromProfiles];
+  }, [profiles]);
+
   const departments = useMemo(
-    () => ["All Departments", ...Array.from(new Set(PEOPLE.map((p) => p.department))).sort()],
-    [],
+    () => ["All Departments", ...Array.from(new Set(entries.map((p) => p.department))).sort()],
+    [entries],
   );
 
-  const filtered = PEOPLE.filter((person) => {
+  const filtered = entries.filter((person) => {
     const matchesDept = department === "All Departments" || person.department === department;
     const q = query.trim().toLowerCase();
     const matchesQuery =
@@ -62,13 +107,14 @@ export function EmployeeDirectory() {
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((person) => (
-          <div key={person.name} className="rounded-xl border border-neutral-200 bg-white p-6">
+          <div key={person.key} className="rounded-xl border border-neutral-200 bg-white p-6">
             {person.photo ? (
               <Image
                 src={person.photo}
                 alt={person.name}
                 width={56}
                 height={56}
+                unoptimized={person.photo.startsWith("http")}
                 className="h-14 w-14 rounded-full object-cover"
               />
             ) : (
@@ -81,7 +127,9 @@ export function EmployeeDirectory() {
             <p className="mt-1 text-xs uppercase tracking-wide text-neutral-400">
               {person.department}
             </p>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-600">{person.explanation}</p>
+            {person.explanation && (
+              <p className="mt-3 text-sm leading-relaxed text-neutral-600">{person.explanation}</p>
+            )}
             {person.bio && (
               <p className="mt-3 border-t border-neutral-100 pt-3 text-sm leading-relaxed text-neutral-500">
                 {person.bio}

@@ -4,7 +4,8 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requirePortalSession, requireRegionAssignment, requireOwnChapter } from "@/lib/auth";
+import { requirePortalSession, requireRegionAssignment, requireOwnChapter, requireAdminSession } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 const schema = z.object({
   slug: z
@@ -62,7 +63,7 @@ export async function createChapter(
   _prevState: ChapterFormState,
   formData: FormData,
 ): Promise<ChapterFormState> {
-  await requirePortalSession();
+  const session = await requirePortalSession();
 
   const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) {
@@ -82,7 +83,14 @@ export async function createChapter(
     };
   }
 
-  await prisma.chapter.create({ data: toChapterData(parsed.data) });
+  const created = await prisma.chapter.create({ data: toChapterData(parsed.data) });
+  await logAudit({
+    action: "chapter.created",
+    entityType: "Chapter",
+    entityId: created.id,
+    summary: `Chapter "${created.name}" created`,
+    actorId: session.user.id,
+  });
   revalidatePath("/admin/chapters");
   revalidatePath("/chapters");
   revalidatePath("/");
@@ -94,7 +102,7 @@ export async function updateChapter(
   _prevState: ChapterFormState,
   formData: FormData,
 ): Promise<ChapterFormState> {
-  await requirePortalSession();
+  const session = await requirePortalSession();
 
   const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) {
@@ -114,7 +122,14 @@ export async function updateChapter(
     };
   }
 
-  await prisma.chapter.update({ where: { id }, data: toChapterData(parsed.data) });
+  const updated = await prisma.chapter.update({ where: { id }, data: toChapterData(parsed.data) });
+  await logAudit({
+    action: "chapter.updated",
+    entityType: "Chapter",
+    entityId: updated.id,
+    summary: `Chapter "${updated.name}" updated`,
+    actorId: session.user.id,
+  });
   revalidatePath("/admin/chapters");
   revalidatePath("/chapters");
   revalidatePath(`/chapters/${parsed.data.slug}`);
@@ -122,12 +137,64 @@ export async function updateChapter(
   redirect("/admin/chapters");
 }
 
-export async function deleteChapter(id: string) {
-  await requirePortalSession();
-  await prisma.chapter.delete({ where: { id } });
+/**
+ * Permanent chapter deletion is restricted to ADMIN_ROLES — tighter than
+ * create/edit (CONTENT_ROLES) — per the brief: regional and chapter
+ * leadership must never be able to delete a chapter outright.
+ */
+export async function getChapterDeletionImpact(id: string) {
+  await requireAdminSession();
+  const [chapter, leadershipCount, eventCount] = await Promise.all([
+    prisma.chapter.findUnique({ where: { id } }),
+    prisma.user.count({ where: { chapterId: id } }),
+    prisma.event.count({ where: { chapterId: id } }),
+  ]);
+  return { chapter, leadershipCount, eventCount };
+}
+
+export type DeleteChapterState = {
+  status: "idle" | "error";
+  message?: string;
+};
+
+export async function deleteChapter(
+  id: string,
+  _prevState: DeleteChapterState,
+  formData: FormData,
+): Promise<DeleteChapterState> {
+  const session = await requireAdminSession();
+
+  const chapter = await prisma.chapter.findUnique({ where: { id } });
+  if (!chapter) return { status: "error", message: "Chapter not found." };
+
+  const confirmName = (formData.get("confirmName") as string | null)?.trim() ?? "";
+  if (confirmName !== chapter.name) {
+    return { status: "error", message: "Type the chapter's exact name to confirm deletion." };
+  }
+
+  const [leadershipCount, eventCount] = await Promise.all([
+    prisma.user.count({ where: { chapterId: id } }),
+    prisma.event.count({ where: { chapterId: id } }),
+  ]);
+
+  await prisma.$transaction([
+    prisma.user.updateMany({ where: { chapterId: id }, data: { chapterId: null } }),
+    prisma.event.deleteMany({ where: { chapterId: id } }),
+    prisma.chapter.delete({ where: { id } }),
+  ]);
+
+  await logAudit({
+    action: "chapter.deleted",
+    entityType: "Chapter",
+    entityId: id,
+    summary: `Chapter "${chapter.name}" permanently deleted (${leadershipCount} leadership account(s) unassigned, ${eventCount} event(s) removed)`,
+    actorId: session.user.id,
+  });
+
   revalidatePath("/admin/chapters");
   revalidatePath("/chapters");
   revalidatePath("/");
+  redirect("/admin/chapters");
 }
 
 /**

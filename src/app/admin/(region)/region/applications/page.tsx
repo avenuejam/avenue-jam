@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRegionAssignment } from "@/lib/auth";
 import { stateMatchesRegion, getRegion } from "@/lib/regions";
 import { approveApplicationRegional, declineApplicationRegional } from "@/lib/actions/applications";
+import { ApplicationCard } from "@/components/admin/ApplicationCard";
 
 export const metadata: Metadata = { title: "Regional Applications" };
 
@@ -10,6 +11,15 @@ export const dynamic = "force-dynamic";
 
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function parseUploads(fileUploads: string | null): { fileName: string }[] {
+  if (!fileUploads) return [];
+  try {
+    return JSON.parse(fileUploads);
+  } catch {
+    return [];
+  }
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -24,6 +34,7 @@ export default async function RegionApplicationsPage() {
   const region = getRegion(regionAssignment);
 
   const allApplications = await prisma.chapterApplication.findMany({
+    where: { archivedAt: null },
     orderBy: { createdAt: "desc" },
     include: { reviewedBy: true },
   });
@@ -47,76 +58,50 @@ export default async function RegionApplicationsPage() {
 
       <h2 className="mt-10 text-lg font-semibold text-neutral-900">Awaiting Review ({pending.length})</h2>
       {pending.length === 0 && <p className="mt-4 text-sm text-neutral-500">Nothing to review.</p>}
-      <div className="mt-4 space-y-6">
-        {pending.map((a) => (
-          <div key={a.id} className="rounded-xl border border-neutral-200 p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="font-semibold text-brand-950">{a.proposedChapterName}</h3>
-                <p className="text-sm text-neutral-500">
-                  {a.schoolOrOrganization} — {a.city}, {a.state}
-                </p>
-              </div>
-              <span
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[a.status]}`}
-              >
-                {a.status.replace("_", " ")}
-              </span>
-            </div>
-
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-neutral-500">Applicant</dt>
-                <dd className="text-neutral-800">
-                  {a.applicantName} ({a.email})
-                </dd>
-              </div>
-              <div>
-                <dt className="text-neutral-500">Advisor</dt>
-                <dd className="text-neutral-800">
-                  {a.advisorName} ({a.advisorEmail})
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-neutral-500">Motivation</dt>
-                <dd className="text-neutral-800">{a.motivation}</dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="text-neutral-500">Leadership experience</dt>
-                <dd className="text-neutral-800">{a.leadershipExperience}</dd>
-              </div>
-              <div>
-                <dt className="text-neutral-500">Submitted</dt>
-                <dd className="text-neutral-800">{formatDate(a.createdAt)}</dd>
-              </div>
-            </dl>
-
-            <form
-              action={approveApplicationRegional.bind(null, a.id)}
-              className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]"
-            >
-              <input
-                type="text"
-                name="reviewNote"
-                placeholder="Optional review note"
-                className="rounded-md border border-neutral-300 px-3.5 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
-              />
-              <button
-                type="submit"
-                className="w-full rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500 sm:w-auto"
-              >
-                Approve
-              </button>
-              <button
-                type="submit"
-                formAction={declineApplicationRegional.bind(null, a.id)}
-                className="w-full rounded-md border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 sm:w-auto"
-              >
-                Decline
-              </button>
-            </form>
-          </div>
-        ))}
+      <div className="mt-4 space-y-3">
+        {pending.map((a) => {
+          const uploads = parseUploads(a.fileUploads);
+          return (
+            <ApplicationCard
+              key={a.id}
+              title={a.proposedChapterName}
+              subtitle={`${a.schoolOrOrganization} — ${a.city}, ${a.state}`}
+              status={a.status.replace("_", " ")}
+              statusClass={STATUS_STYLES[a.status]}
+              submittedLabel={formatDate(a.createdAt)}
+              approveAction={approveApplicationRegional.bind(null, a.id)}
+              declineAction={declineApplicationRegional.bind(null, a.id)}
+              fields={[
+                { label: "Applicant", value: `${a.applicantName} (${a.email})` },
+                { label: "Advisor", value: `${a.advisorName} (${a.advisorEmail})` },
+                { label: "Motivation", value: a.motivation, fullWidth: true },
+                { label: "Leadership experience", value: a.leadershipExperience, fullWidth: true },
+                { label: "Submitted", value: formatDate(a.createdAt) },
+                ...(uploads.length > 0
+                  ? [
+                      {
+                        label: "Uploaded files",
+                        fullWidth: true,
+                        value: (
+                          <div className="flex flex-wrap gap-3">
+                            {uploads.map((file, i) => (
+                              <a
+                                key={i}
+                                href={`/api/chapter-applications/${a.id}/files/${i}`}
+                                className="text-brand-700 hover:underline"
+                              >
+                                {file.fileName}
+                              </a>
+                            ))}
+                          </div>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          );
+        })}
       </div>
 
       <h2 className="mt-12 text-lg font-semibold text-neutral-900">Reviewed ({reviewed.length})</h2>

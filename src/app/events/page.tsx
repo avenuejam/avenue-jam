@@ -13,12 +13,14 @@ const SCOPE_LABEL: Record<string, string> = {
   NATIONAL: "National",
   REGIONAL: "Regional",
   CHAPTER: "Chapter",
+  DIPLOMATIC: "Diplomatic Section",
 };
 
 const SCOPE_CLASS: Record<string, string> = {
   NATIONAL: "bg-brand-900 text-white",
   REGIONAL: "bg-brand-100 text-brand-800",
   CHAPTER: "bg-brand-100 text-brand-600",
+  DIPLOMATIC: "bg-amber-100 text-amber-800",
 };
 
 export default async function EventsPage() {

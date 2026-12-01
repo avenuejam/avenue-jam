@@ -3,6 +3,7 @@ import { PageHero } from "@/components/PageHero";
 import { Section, SectionHeading } from "@/components/Section";
 import { PartnershipForm } from "@/components/forms/PartnershipForm";
 import { PARTNERS } from "@/lib/constants";
+import { getPartners } from "@/lib/data/partners";
 
 export const metadata: Metadata = {
   title: "Become a Partner",
@@ -16,7 +17,9 @@ const partnerTypes = [
   { title: "Civic Foundations & Sponsors", body: "Support the development and expansion of youth civic education through funding, resources, expertise, and organizational partnerships consistent with AVENUE JAM's nonpartisan mission." },
 ];
 
-export default function PartnerPage() {
+export default async function PartnerPage() {
+  const dbPartners = await getPartners();
+
   return (
     <>
       <PageHero
@@ -40,9 +43,12 @@ export default function PartnerPage() {
       <Section>
         <SectionHeading eyebrow="Our Valued Partnerships" title="Organizations we work with" center />
         <div className="mt-10 grid grid-cols-2 gap-6 sm:grid-cols-4">
-          {PARTNERS.map((partner) => (
+          {[
+            ...PARTNERS.map((p) => ({ key: `const-${p.name}`, name: p.name, logo: p.logo })),
+            ...dbPartners.map((p) => ({ key: p.id, name: p.name, logo: p.logoUrl })),
+          ].map((partner) => (
             <div
-              key={partner.name}
+              key={partner.key}
               className="flex h-24 items-center justify-center rounded-lg border border-neutral-200 bg-neutral-50 p-4"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

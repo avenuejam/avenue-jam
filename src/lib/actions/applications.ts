@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdminSession, requireRegionAssignment } from "@/lib/auth";
 import { slugify } from "@/lib/slug";
 import { stateMatchesRegion } from "@/lib/regions";
+import { logAudit } from "@/lib/audit";
 
 async function uniqueChapterSlug(base: string) {
   const baseSlug = slugify(base) || "chapter";
@@ -54,6 +55,14 @@ export async function approveApplication(id: string, formData: FormData) {
     }),
   ]);
 
+  await logAudit({
+    action: "application.approved",
+    entityType: "ChapterApplication",
+    entityId: id,
+    summary: `Chapter application "${application.proposedChapterName}" approved`,
+    actorId: session.user.id,
+  });
+
   revalidatePath("/admin/applications");
   revalidatePath("/admin/chapters");
   revalidatePath("/chapters");
@@ -64,7 +73,7 @@ export async function declineApplication(id: string, formData: FormData) {
   const session = await requireAdminSession();
   const reviewNote = (formData.get("reviewNote") as string | null)?.trim() || null;
 
-  await prisma.chapterApplication.update({
+  const application = await prisma.chapterApplication.update({
     where: { id },
     data: {
       status: "DECLINED",
@@ -72,6 +81,14 @@ export async function declineApplication(id: string, formData: FormData) {
       reviewedAt: new Date(),
       reviewedById: session.user.id,
     },
+  });
+
+  await logAudit({
+    action: "application.declined",
+    entityType: "ChapterApplication",
+    entityId: id,
+    summary: `Chapter application "${application.proposedChapterName}" declined`,
+    actorId: session.user.id,
   });
 
   revalidatePath("/admin/applications");
@@ -128,6 +145,14 @@ export async function approveApplicationRegional(id: string, formData: FormData)
     }),
   ]);
 
+  await logAudit({
+    action: "application.approved",
+    entityType: "ChapterApplication",
+    entityId: id,
+    summary: `Chapter application "${application.proposedChapterName}" approved (regional)`,
+    actorId: session.user.id,
+  });
+
   revalidatePath("/admin/region/applications");
   revalidatePath("/admin/region/chapters");
   revalidatePath("/chapters");
@@ -151,5 +176,65 @@ export async function declineApplicationRegional(id: string, formData: FormData)
     },
   });
 
+  await logAudit({
+    action: "application.declined",
+    entityType: "ChapterApplication",
+    entityId: id,
+    summary: `Chapter application "${application.proposedChapterName}" declined (regional)`,
+    actorId: session.user.id,
+  });
+
   revalidatePath("/admin/region/applications");
+}
+
+// --- Lifecycle: archive / restore / permanently delete ---
+
+export async function archiveApplication(id: string) {
+  const session = await requireAdminSession();
+  const application = await prisma.chapterApplication.update({ where: { id }, data: { archivedAt: new Date() } });
+
+  await logAudit({
+    action: "application.archived",
+    entityType: "ChapterApplication",
+    entityId: id,
+    summary: `Chapter application "${application.proposedChapterName}" archived`,
+    actorId: session.user.id,
+  });
+
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/trash");
+}
+
+export async function restoreApplication(id: string) {
+  const session = await requireAdminSession();
+  const application = await prisma.chapterApplication.update({ where: { id }, data: { archivedAt: null } });
+
+  await logAudit({
+    action: "application.restored",
+    entityType: "ChapterApplication",
+    entityId: id,
+    summary: `Chapter application "${application.proposedChapterName}" restored from the archive`,
+    actorId: session.user.id,
+  });
+
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/trash");
+}
+
+export async function permanentlyDeleteApplication(id: string) {
+  const session = await requireAdminSession();
+  const application = await prisma.chapterApplication.findUnique({ where: { id } });
+  if (!application) return;
+
+  await prisma.chapterApplication.delete({ where: { id } });
+
+  await logAudit({
+    action: "application.deleted",
+    entityType: "ChapterApplication",
+    entityId: id,
+    summary: `Chapter application "${application.proposedChapterName}" permanently deleted`,
+    actorId: session.user.id,
+  });
+
+  revalidatePath("/admin/trash");
 }

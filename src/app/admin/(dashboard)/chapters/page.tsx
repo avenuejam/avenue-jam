@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { auth } from "@/auth";
+import { ADMIN_ROLES } from "@/lib/auth";
 import { getChapters } from "@/lib/data/chapters";
-import { deleteChapter } from "@/lib/actions/chapters";
 import { Table } from "@/components/admin/Table";
 import { Button } from "@/components/Button";
 import { REGION_NAMES } from "@/lib/regions";
@@ -20,6 +21,8 @@ function regionSortKey(region: string) {
 }
 
 export default async function AdminChaptersPage() {
+  const session = await auth();
+  const canDelete = !!session?.user && ADMIN_ROLES.includes(session.user.role);
   const chapters = await getChapters();
   const sorted = [...chapters].sort((a, b) => {
     const [aTier, aKey] = regionSortKey(a.region);
@@ -59,11 +62,11 @@ export default async function AdminChaptersPage() {
                 <Link href={`/admin/chapters/${c.id}/edit`} className="text-brand-700 hover:underline">
                   Edit
                 </Link>
-                <form action={deleteChapter.bind(null, c.id)}>
-                  <button type="submit" className="text-red-600 hover:underline">
+                {canDelete && (
+                  <Link href={`/admin/chapters/${c.id}/delete`} className="text-red-600 hover:underline">
                     Delete
-                  </button>
-                </form>
+                  </Link>
+                )}
               </div>
             ),
           }))}

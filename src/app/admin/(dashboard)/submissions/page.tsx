@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import { Table } from "@/components/admin/Table";
 import { AdminSection } from "@/components/admin/AdminSection";
+import {
+  archiveContactSubmission,
+  archiveVolunteerApplication,
+  archivePartnershipRequest,
+  archiveSpeakerRequest,
+  archiveInterviewRequest,
+} from "@/lib/actions/submissions";
 
 export const metadata: Metadata = { title: "Form Submissions" };
 
@@ -11,14 +18,24 @@ function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
+function ArchiveButton({ action }: { action: () => Promise<void> }) {
+  return (
+    <form action={action}>
+      <button type="submit" className="text-xs text-neutral-500 hover:underline">
+        Archive
+      </button>
+    </form>
+  );
+}
+
 export default async function SubmissionsPage() {
   const [contactSubmissions, volunteerApplications, partnershipRequests, speakerRequests, interviewRequests] =
     await Promise.all([
-      prisma.contactSubmission.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.volunteerApplication.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.partnershipRequest.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.speakerRequest.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.interviewRequest.findMany({ orderBy: { createdAt: "desc" } }),
+      prisma.contactSubmission.findMany({ where: { archivedAt: null }, orderBy: { createdAt: "desc" } }),
+      prisma.volunteerApplication.findMany({ where: { archivedAt: null }, orderBy: { createdAt: "desc" } }),
+      prisma.partnershipRequest.findMany({ where: { archivedAt: null }, orderBy: { createdAt: "desc" } }),
+      prisma.speakerRequest.findMany({ where: { archivedAt: null }, orderBy: { createdAt: "desc" } }),
+      prisma.interviewRequest.findMany({ where: { archivedAt: null }, orderBy: { createdAt: "desc" } }),
     ]);
 
   const sections = [
@@ -33,9 +50,13 @@ export default async function SubmissionsPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold text-neutral-900">Form Submissions</h1>
       <p className="mt-1 text-sm text-neutral-500">
-        Read-only. Chapter applications have their own review workflow under{" "}
+        Chapter applications have their own review workflow under{" "}
         <a href="/admin/applications" className="text-brand-700 hover:underline">
           Applications
+        </a>
+        . Archived submissions move to{" "}
+        <a href="/admin/trash" className="text-brand-700 hover:underline">
+          Trash
         </a>
         .
       </p>
@@ -60,6 +81,7 @@ export default async function SubmissionsPage() {
             { key: "email", label: "Email" },
             { key: "subject", label: "Subject" },
             { key: "message", label: "Message" },
+            { key: "actions", label: "" },
           ]}
           rows={contactSubmissions.map((c) => ({
             createdAt: formatDate(c.createdAt),
@@ -67,6 +89,7 @@ export default async function SubmissionsPage() {
             email: c.email,
             subject: c.subject,
             message: c.message,
+            actions: <ArchiveButton action={archiveContactSubmission.bind(null, c.id)} />,
           }))}
         />
       </AdminSection>
@@ -80,6 +103,7 @@ export default async function SubmissionsPage() {
             { key: "location", label: "Location" },
             { key: "interests", label: "Interests" },
             { key: "availability", label: "Availability" },
+            { key: "actions", label: "" },
           ]}
           rows={volunteerApplications.map((v) => ({
             createdAt: formatDate(v.createdAt),
@@ -88,6 +112,7 @@ export default async function SubmissionsPage() {
             location: v.location,
             interests: v.interests,
             availability: v.availability,
+            actions: <ArchiveButton action={archiveVolunteerApplication.bind(null, v.id)} />,
           }))}
         />
       </AdminSection>
@@ -101,6 +126,7 @@ export default async function SubmissionsPage() {
             { key: "email", label: "Email" },
             { key: "partnershipType", label: "Type" },
             { key: "message", label: "Message" },
+            { key: "actions", label: "" },
           ]}
           rows={partnershipRequests.map((p) => ({
             createdAt: formatDate(p.createdAt),
@@ -109,6 +135,7 @@ export default async function SubmissionsPage() {
             email: p.email,
             partnershipType: p.partnershipType,
             message: p.message,
+            actions: <ArchiveButton action={archivePartnershipRequest.bind(null, p.id)} />,
           }))}
         />
       </AdminSection>
@@ -122,6 +149,7 @@ export default async function SubmissionsPage() {
             { key: "organization", label: "Organization" },
             { key: "eventDate", label: "Event Date" },
             { key: "topic", label: "Topic" },
+            { key: "actions", label: "" },
           ]}
           rows={speakerRequests.map((s) => ({
             createdAt: formatDate(s.createdAt),
@@ -130,6 +158,7 @@ export default async function SubmissionsPage() {
             organization: s.organization,
             eventDate: formatDate(s.eventDate),
             topic: s.topic,
+            actions: <ArchiveButton action={archiveSpeakerRequest.bind(null, s.id)} />,
           }))}
         />
       </AdminSection>
@@ -143,6 +172,7 @@ export default async function SubmissionsPage() {
             { key: "position", label: "Position" },
             { key: "location", label: "Location" },
             { key: "experience", label: "Experience" },
+            { key: "actions", label: "" },
           ]}
           rows={interviewRequests.map((i) => ({
             createdAt: formatDate(i.createdAt),
@@ -151,6 +181,7 @@ export default async function SubmissionsPage() {
             position: i.position,
             location: i.location ?? "—",
             experience: i.experience,
+            actions: <ArchiveButton action={archiveInterviewRequest.bind(null, i.id)} />,
           }))}
         />
       </AdminSection>

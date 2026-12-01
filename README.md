@@ -261,15 +261,17 @@ Anyone without a `photo` set falls back to an initials avatar automatically
 (both `LeaderCard` on the Leadership page and `EmployeeDirectory` handle
 this) — add a photo the same way for any future leader.
 
-## Known limitation to address before going live
+## Known limitations (resolved)
 
-Chapter application file uploads are currently written to
-`public/uploads/chapter-applications/<id>/` on local disk, which means
-uploaded files are served from a public, unauthenticated path (obscured by a
-random ID, but not access-controlled). Admin authentication now exists, but
-the upload path itself hasn't been moved behind it yet — **should move to
-private cloud storage (e.g. S3) with access control gated by
-`requireAdminSession()`.**
+Chapter application file uploads were previously written to
+`public/uploads/chapter-applications/<id>/` on local disk — a public,
+unauthenticated path. As of phase 4, uploads go to private Vercel Blob
+storage (`src/lib/actions/chapterApplication.ts`) and are served only
+through the authenticated
+`src/app/api/chapter-applications/[id]/files/[index]/route.ts` route
+(national admins, or regional leaders for applications in their own
+region) — the same pattern `/api/resources/[id]/route.ts` already used for
+lesson downloads.
 
 ## Project structure
 

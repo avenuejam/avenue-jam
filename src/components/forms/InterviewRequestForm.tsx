@@ -4,11 +4,10 @@ import { useActionState } from "react";
 import { submitInterviewRequest, type InterviewRequestState } from "@/lib/actions/interview";
 import { FormField } from "./FormField";
 import { Button } from "@/components/Button";
-import { OPEN_POSITIONS } from "@/lib/constants";
 
 const initialState: InterviewRequestState = { status: "idle" };
 
-export function InterviewRequestForm() {
+export function InterviewRequestForm({ positions }: { positions: string[] }) {
   const [state, formAction, pending] = useActionState(submitInterviewRequest, initialState);
 
   if (state.status === "success") {
@@ -30,7 +29,7 @@ export function InterviewRequestForm() {
       <div className="grid gap-6 sm:grid-cols-2">
         <FormField label="Name" name="name" error={state.fieldErrors?.name} />
         <FormField label="Email" name="email" type="email" error={state.fieldErrors?.email} />
-        <FormField label="Position of Interest" name="position" options={OPEN_POSITIONS} error={state.fieldErrors?.position} />
+        <FormField label="Position of Interest" name="position" options={positions} error={state.fieldErrors?.position} />
         <FormField label="Location" name="location" required={false} placeholder="City, State" error={state.fieldErrors?.location} />
       </div>
       <FormField

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
 import { Section, SectionHeading } from "@/components/Section";
 import { EmployeeDirectory } from "@/components/EmployeeDirectory";
+import { getPublicProfiles } from "@/lib/data/profiles";
 
 export const metadata: Metadata = {
   title: "Directory",
@@ -79,7 +80,8 @@ const hierarchy = [
   "AVENUE JAM Student Chapters",
 ];
 
-export default function DirectoryPage() {
+export default async function DirectoryPage() {
+  const profiles = await getPublicProfiles();
   return (
     <>
       <PageHero
@@ -89,7 +91,7 @@ export default function DirectoryPage() {
       />
 
       <Section>
-        <EmployeeDirectory />
+        <EmployeeDirectory profiles={profiles} />
       </Section>
 
       <Section tone="neutral">
