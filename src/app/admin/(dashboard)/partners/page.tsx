@@ -4,6 +4,7 @@ import { getPartners } from "@/lib/data/partners";
 import { deletePartner } from "@/lib/actions/partners";
 import { Table } from "@/components/admin/Table";
 import { PartnerForm } from "@/components/admin/PartnerForm";
+import { PartnerOrderBoard } from "@/components/admin/PartnerOrderBoard";
 import { partnerLogoUrl } from "@/lib/publicAssetUrl";
 
 export const metadata: Metadata = { title: "Partners & Sponsors" };
@@ -30,37 +31,44 @@ export default async function AdminPartnersPage() {
             No additional partners added yet.
           </p>
         ) : (
-          <Table
-            columns={[
-              { key: "logo", label: "Logo" },
-              { key: "order", label: "Order" },
-              { key: "name", label: "Name" },
-              { key: "website", label: "Website" },
-              { key: "actions", label: "" },
-            ]}
-            rows={partners.map((p) => ({
-              logo: (
-                <Image
-                  src={partnerLogoUrl(p.id)}
-                  alt={p.name}
-                  width={48}
-                  height={48}
-                  unoptimized
-                  className="h-12 w-12 object-contain"
-                />
-              ),
-              order: p.sortOrder,
-              name: p.name,
-              website: p.website ?? "—",
-              actions: (
-                <form action={deletePartner.bind(null, p.id)}>
-                  <button type="submit" className="text-red-600 hover:underline">
-                    Remove
-                  </button>
-                </form>
-              ),
-            }))}
-          />
+          <>
+            <PartnerOrderBoard
+              partners={partners.map((p) => ({ id: p.id, name: p.name, logoUrl: partnerLogoUrl(p.id) }))}
+            />
+            <div className="mt-8">
+              <Table
+                columns={[
+                  { key: "logo", label: "Logo" },
+                  { key: "order", label: "Order" },
+                  { key: "name", label: "Name" },
+                  { key: "website", label: "Website" },
+                  { key: "actions", label: "" },
+                ]}
+                rows={partners.map((p) => ({
+                  logo: (
+                    <Image
+                      src={partnerLogoUrl(p.id)}
+                      alt={p.name}
+                      width={48}
+                      height={48}
+                      unoptimized
+                      className="h-12 w-12 object-contain"
+                    />
+                  ),
+                  order: p.sortOrder,
+                  name: p.name,
+                  website: p.website ?? "—",
+                  actions: (
+                    <form action={deletePartner.bind(null, p.id)}>
+                      <button type="submit" className="text-red-600 hover:underline">
+                        Remove
+                      </button>
+                    </form>
+                  ),
+                }))}
+              />
+            </div>
+          </>
         )}
       </div>
 

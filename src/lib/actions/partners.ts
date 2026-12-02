@@ -69,6 +69,25 @@ export async function createPartner(
   return { status: "idle" };
 }
 
+export async function reorderPartners(orderedIds: string[]) {
+  const session = await requirePortalSession();
+
+  await prisma.$transaction(
+    orderedIds.map((id, index) => prisma.partner.update({ where: { id }, data: { sortOrder: index } })),
+  );
+
+  await logAudit({
+    action: "partner.reordered",
+    entityType: "Partner",
+    summary: `Partner display order updated (${orderedIds.length} partners)`,
+    actorId: session.user.id,
+  });
+
+  revalidatePath("/admin/partners");
+  revalidatePath("/");
+  revalidatePath("/partner");
+}
+
 export async function deletePartner(id: string) {
   const session = await requirePortalSession();
   const partner = await prisma.partner.findUnique({ where: { id } });
