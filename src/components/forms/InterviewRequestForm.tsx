@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { submitInterviewRequest, type InterviewRequestState } from "@/lib/actions/interview";
 import { FormField } from "./FormField";
+import { Honeypot } from "./Honeypot";
 import { Button } from "@/components/Button";
 
 const initialState: InterviewRequestState = { status: "idle" };
@@ -21,6 +22,7 @@ export function InterviewRequestForm({ positions }: { positions: string[] }) {
 
   return (
     <form action={formAction} className="space-y-6">
+      <Honeypot />
       {state.status === "error" && state.message && (
         <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {state.message}

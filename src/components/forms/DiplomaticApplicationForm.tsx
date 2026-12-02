@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { submitDiplomaticApplication, type DiplomaticApplicationState } from "@/lib/actions/diplomaticApplications";
 import { FormField } from "@/components/forms/FormField";
+import { Honeypot } from "@/components/forms/Honeypot";
 import { Button } from "@/components/Button";
 
 const initialState: DiplomaticApplicationState = { status: "idle" };
@@ -29,6 +30,7 @@ export function DiplomaticApplicationForm() {
 
   return (
     <form action={formAction} className="space-y-6">
+      <Honeypot />
       {state.status === "error" && state.message && (
         <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">{state.message}</div>
       )}

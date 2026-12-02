@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireDiplomaticSession } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import { isSpamSubmission } from "@/lib/honeypot";
 
 const submitSchema = z.object({
   applicantName: z.string().trim().min(2, "Please enter your full name."),
@@ -25,6 +26,13 @@ export async function submitDiplomaticApplication(
   _prevState: DiplomaticApplicationState,
   formData: FormData,
 ): Promise<DiplomaticApplicationState> {
+  if (isSpamSubmission(formData)) {
+    return {
+      status: "success",
+      message: "Thank you! Your application has been submitted to the Diplomatic Section for review.",
+    };
+  }
+
   const parsed = submitSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) {
     const fieldErrors: DiplomaticApplicationState["fieldErrors"] = {};

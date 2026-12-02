@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { submitContactForm, type ContactState } from "@/lib/actions/contact";
 import { FormField } from "./FormField";
+import { Honeypot } from "./Honeypot";
 import { Button } from "@/components/Button";
 
 const initialState: ContactState = { status: "idle" };
@@ -21,6 +22,7 @@ export function ContactForm() {
 
   return (
     <form action={formAction} className="space-y-6">
+      <Honeypot />
       {state.status === "error" && state.message && (
         <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {state.message}

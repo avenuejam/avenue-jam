@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { isSpamSubmission } from "@/lib/honeypot";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Please enter your name."),
@@ -23,6 +24,13 @@ export async function submitVolunteerApplication(
   _prevState: VolunteerState,
   formData: FormData,
 ): Promise<VolunteerState> {
+  if (isSpamSubmission(formData)) {
+    return {
+      status: "success",
+      message: "Thank you for your interest in volunteering! Our team will follow up soon.",
+    };
+  }
+
   const parsed = schema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!parsed.success) {

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { put } from "@vercel/blob";
 import { prisma } from "@/lib/prisma";
+import { isSpamSubmission } from "@/lib/honeypot";
 
 const schema = z.object({
   applicantName: z.string().trim().min(2, "Please enter your full name."),
@@ -30,6 +31,14 @@ export async function submitChapterApplication(
   _prevState: ChapterApplicationState,
   formData: FormData,
 ): Promise<ChapterApplicationState> {
+  if (isSpamSubmission(formData)) {
+    return {
+      status: "success",
+      message:
+        "Thank you! Your chapter application has been submitted for national review. You'll hear from our Chapter Development team within 2-3 weeks.",
+    };
+  }
+
   const raw = Object.fromEntries(formData.entries());
   const parsed = schema.safeParse(raw);
 
