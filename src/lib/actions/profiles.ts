@@ -126,6 +126,7 @@ export async function createProfile(
   revalidatePath("/admin/directory");
   revalidatePath("/about/leadership");
   revalidatePath("/about/directory");
+  revalidatePath("/diplomatic/leadership");
   redirect("/admin/directory");
 }
 
@@ -171,6 +172,7 @@ export async function updateProfile(
   revalidatePath("/admin/directory");
   revalidatePath("/about/leadership");
   revalidatePath("/about/directory");
+  revalidatePath("/diplomatic/leadership");
   redirect("/admin/directory");
 }
 
@@ -189,6 +191,7 @@ export async function setProfilePublicVisible(id: string, publicVisible: boolean
   revalidatePath("/admin/directory");
   revalidatePath("/about/leadership");
   revalidatePath("/about/directory");
+  revalidatePath("/diplomatic/leadership");
 }
 
 export async function archiveProfile(id: string) {
@@ -210,6 +213,7 @@ export async function archiveProfile(id: string) {
   revalidatePath("/admin/trash");
   revalidatePath("/about/leadership");
   revalidatePath("/about/directory");
+  revalidatePath("/diplomatic/leadership");
 }
 
 export async function restoreProfile(id: string) {
@@ -226,6 +230,9 @@ export async function restoreProfile(id: string) {
 
   revalidatePath("/admin/directory");
   revalidatePath("/admin/trash");
+  revalidatePath("/about/leadership");
+  revalidatePath("/about/directory");
+  revalidatePath("/diplomatic/leadership");
 }
 
 export async function permanentlyDeleteProfile(id: string) {
@@ -247,4 +254,5 @@ export async function permanentlyDeleteProfile(id: string) {
   revalidatePath("/admin/directory");
   revalidatePath("/about/leadership");
   revalidatePath("/about/directory");
+  revalidatePath("/diplomatic/leadership");
 }

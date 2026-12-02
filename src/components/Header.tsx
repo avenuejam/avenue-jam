@@ -94,7 +94,7 @@ export function Header() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-neutral-200 bg-white lg:hidden">
+        <div className="max-h-[calc(100dvh-7rem)] overflow-y-auto border-t border-neutral-200 bg-white lg:hidden">
           <Container className="flex flex-col gap-1 py-3">
             {NAV_LINKS.map((link) => (
               <div key={link.label} className="border-b border-neutral-100 py-1">

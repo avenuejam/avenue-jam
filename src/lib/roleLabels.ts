@@ -12,4 +12,13 @@ export const ROLE_LABELS: Record<string, string> = {
   TREASURER: "Treasurer",
   PROGRAMS_CURRICULUM_OFFICER: "Programs & Curriculum Officer",
   RECRUITMENT_OUTREACH_OFFICER: "Recruitment & Outreach Officer",
+  DIPLOMATIC_DIRECTOR: "Diplomatic Director",
+  DIPLOMATIC_DEPUTY_DIRECTOR: "Diplomatic Deputy Director",
+  DIPLOMATIC_CHIEF_OF_STAFF: "Diplomatic Chief of Staff",
+  DIPLOMATIC_DIRECTOR_OF_INTERNATIONAL_AFFAIRS: "Director of International Affairs",
+  DIPLOMATIC_NATIONAL_REPRESENTATIVE: "National Representative",
+  DIPLOMATIC_SPECIAL_REPRESENTATIVE: "Special Representative",
+  DIPLOMATIC_REGIONAL_REPRESENTATIVE: "Regional Representative",
+  DIPLOMATIC_DELEGATION_COORDINATOR: "Delegation Coordinator",
+  DIPLOMATIC_AFFAIRS_OFFICER: "Diplomatic Affairs Officer",
 };
